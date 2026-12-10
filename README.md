@@ -21,10 +21,11 @@ Gratis y de código abierto. Creado por Kolopenco.
 
 ## Tus datos
 
-Ninguna versión envía nada a nadie: las piezas se quedan en tu equipo o en tu navegador. Para pasarlas de uno a otro,
+Las piezas se quedan en tu equipo o en tu navegador. Para pasarlas de uno a otro,
 usa «Exportar catálogo» e «Importar catálogo».
 
-Si quieres que se sincronicen solas con tu Google Drive, se puede añadir: [cómo conectar Google Drive](GOOGLE_DRIVE.md).
+La versión web puede, si tú quieres, guardar el catálogo en tu Google Drive: solo ve los archivos que ella misma crea, y nada pasa por otros servidores.
+Para añadirlo a tu propia copia de Windows o Android: [cómo conectar Google Drive](GOOGLE_DRIVE.md).
 
 ## Aviso
 
