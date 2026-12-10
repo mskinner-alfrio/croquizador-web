@@ -11,7 +11,7 @@ Gratis y de código abierto. Creado por Kolopenco.
 |---|---|---|
 | **Windows** 10 u 11 | [Descargar el programa](https://github.com/mskinner-alfrio/croquizador-web/releases) (un solo archivo `.exe`, sin instalación) | Todo: piñones, ejes, mecanizados, conjuntos con cadenas, fotos y planos |
 | **Android** 8 o posterior | [Descargar la aplicación](https://github.com/mskinner-alfrio/croquizador-web/releases) (archivo `.apk`) | Piñones, ejes, mecanizados y conjuntos, adaptado al móvil |
-| **iPhone y cualquier navegador** | [Abrir la versión web](https://mskinner-alfrio.github.io/croquizador-web/) | Piñones sencillos, catálogo, 3D y plano. En pruebas |
+| **iPhone y cualquier navegador** | [Abrir la versión web](https://mskinner-alfrio.github.io/croquizador-web/) | Lo mismo que Android, en el navegador y también sin Internet. Todavía sin probar en un iPhone real |
 
 - **Windows** puede avisar de que no conoce el programa: «Más información» → «Ejecutar de todas formas».
 - **Android** pide permiso para instalar aplicaciones que no vienen de la tienda.
@@ -21,7 +21,7 @@ Gratis y de código abierto. Creado por Kolopenco.
 
 ## Tus datos
 
-Las descargas de Windows y Android funcionan sin Internet y no envían nada a nadie: las piezas se quedan en tu equipo. Para pasarlas de uno a otro,
+Ninguna versión envía nada a nadie: las piezas se quedan en tu equipo o en tu navegador. Para pasarlas de uno a otro,
 usa «Exportar catálogo» e «Importar catálogo».
 
 Si quieres que se sincronicen solas con tu Google Drive, se puede añadir: [cómo conectar Google Drive](GOOGLE_DRIVE.md).

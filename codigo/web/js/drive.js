@@ -61,10 +61,10 @@ function remote() {
         for (const f of r.files || []) { const p = f.appProperties || {}; if (p.croquizadorTipo && p.croquizadorClave) all.push(file(f, p.croquizadorTipo, p.croquizadorClave)); } page = r.nextPageToken || '';
       } while (page); return all;
     },
-    download: async id => (await call(`${FILES}/${encodeURIComponent(id)}?alt=media`)).text(),
-    async upload(id, name, kind, key, text) {
+    download: async id => new Uint8Array(await (await call(`${FILES}/${encodeURIComponent(id)}?alt=media`)).arrayBuffer()),
+    async upload(id, name, kind, key, data, type = 'application/json') {
       const meta = { name, appProperties: { croquizadorTipo: kind, croquizadorClave: key }, ...(id ? {} : { parents: [await home()] }) }, cut = 'croquizador-' + Math.random().toString(36).slice(2);
-      const body = `--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${cut}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${cut}--`;
+      const body = new Blob([`--${cut}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${cut}\r\nContent-Type: ${type}\r\n\r\n`, data, `\r\n--${cut}--`]);
       return file(await json(`${UP}${id ? '/' + encodeURIComponent(id) : ''}?uploadType=multipart&fields=id,name,md5Checksum`, { method: id ? 'PATCH' : 'POST', headers: { 'Content-Type': `multipart/related; boundary=${cut}` }, body }), kind, key);
     },
   };
@@ -76,7 +76,7 @@ export async function sync() {
   clearTimeout(timer); state.syncing = true; state.pending = false; state.text = 'sincronizando…'; listen(); const who = account.email; let report = null;
   try {
     report = await locked('drive', async () => {
-      let s = await get('drive'); if (s?.account !== who) s = { account: who, lastSync: null, pieces: {} }; // otra cuenta: se compara todo de nuevo en vez de suponer borrados
+      let s = await get('drive'); if (s?.account !== who) s = { account: who, lastSync: null, pieces: {}, sets: {} }; // otra cuenta: se compara todo de nuevo en vez de suponer borrados
       try { return await run(remote(), s, busy); } finally { if (account.email === who) await put('drive', s); }
     });
     state.unreadable = [...report.unreadable]; if (report.waiting.size) state.pending = true;

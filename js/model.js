@@ -1,5 +1,6 @@
 // Pieza paramétrica, con el mismo formato (esquema 7) que Windows y Android. Milímetros, eje X de izquierda a derecha.
-export const VERSION = '0.3';
+import { validate as machining } from './machining.js';
+export const VERSION = '0.4';
 export const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.7,2],['05B-3',8,5,14.6,3],['06B-1',9.525,6.35,5.3,1],['06B-2',9.525,6.35,15.4,2],['06B-3',9.525,6.35,25.5,3],
@@ -9,12 +10,20 @@ export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.7,2],['05B-3',8,5,14.6
 
 export const body = (d = 40, l = 20) => ({ Id: id(), Type: 'body', Family: 'chain', Label: 'Cuerpo', Section: 'round', Diameter: d, Length: l, AxialBoreDiameter: 0, FlatEnabled: false, ExternalThread: false });
 export const crown = () => ({ Id: id(), Type: 'crown', Family: 'chain', Label: 'Corona', Section: 'round', Teeth: 20, Width: 7.2, Module: 2, ChainCode: '08B-1', Pitch: 12.7, RollerDiameter: 8.51, Rows: 1, OuterDiameter: 0 });
-export const create = () => ({ SchemaVersion: 7, DocumentId: id(), DocumentType: 'sprocket', Code: 'PM-0001', Name: '', Machine: '', Position: '', Notes: '', Bore: 25, ShaftSingleBore: true, ShaftInternalKeyway: false,
+export const create = (type = 'sprocket', code = type === 'shaft' ? 'EM-0001' : 'PM-0001') => ({ SchemaVersion: 7, DocumentId: id(), DocumentType: type, Code: code, Name: '', Machine: '', Position: '', Notes: '', Bore: type === 'shaft' ? 0 : 25, ShaftSingleBore: true, ShaftInternalKeyway: false,
   Keyway: false, KeyWidth: 8, KeyDepth: 4, Tolerance: '', Material: '', Treatment: '', Hardness: '', Finish: '', PhotoPath: '',
-  Elements: [body(45, 20), crown(), body(45, 10)], SetScrews: [], ExtraHoles: [], Recesses: [], ShaftKeyways: [], Edges: [], Grooves: [] });
+  Elements: type === 'shaft' ? [body(35, 40), body(50, 60), body(30, 35)] : [body(45, 20), crown(), body(45, 10)], SetScrews: [], ExtraHoles: [], Recesses: [], ShaftKeyways: [], Edges: [], Grooves: [] });
 
 export function applyChain(e, c) { Object.assign(e, { ChainCode: c.code, Pitch: c.pitch, RollerDiameter: c.roller, Width: c.width, Rows: c.rows, OuterDiameter: 0 }); }
+// Bandas metálicas: paso, hilo, Ø exterior, dientes, Ø primitivo y eje.
+export const meshes = [[4.24,.89,31.75,20,27.43,'1/2"'],[4.24,.89,50.8,34,46.99,'3/4"'],[4.24,1.27,50.8,34,46.99,'1"'],[5.64,.89,50.8,25,45.72,'3/4"'],[5.64,.89,76.2,39,71.12,'3/4"'],[5.64,1.27,76.2,39,71.12,'1"'],[6.35,1.27,31.75,13,27.43,'1/2"'],[6.35,1.27,50.8,22,44.96,'3/4"'],[6.35,1.27,76.2,35,71.12,'3/4"'],[6.35,1.27,76.2,35,71.12,'1"'],
+  [7.26,1.27,31.75,12,27.43,'1/2"'],[7.26,1.27,31.75,12,27.43,'5/8"'],[7.26,1.27,31.75,12,27.43,'3/4"'],[7.26,1.27,50.8,20,45.72,'3/4"'],[7.26,1.57,50.8,20,45.72,'1"'],[7.26,1.57,76.2,29,68.58,'3/4"'],[7.26,1.57,76.2,29,68.58,'1"'],[12.7,1.83,41.4,8,32.51,'3/4"'],[12.7,1.83,50.8,11,44.96,'3/4"'],[12.7,1.83,76.2,17,68.58,'3/4"'],
+  [12.7,2.34,76.2,17,68.58,'1"'],[12.7,2.34,107.95,24,97.28,'1"'],[20.32,2.34,76.2,10,65.53,'3/4"'],[20.32,2.34,107.95,15,99.31,'1"']].map(([pitch, wire, outside, teeth, primitive, shaft]) => ({ pitch, wire, outside, teeth, primitive, shaft, title: `${pitch} × ${wire} · Z${teeth} · Ø${outside} · ${shaft}` }));
+export function applyMesh(e, index) { const m = meshes[index]; Object.assign(e, { MeshIndex: index, Pitch: m.pitch, MeshWire: m.wire, OuterDiameter: m.outside, Teeth: m.teeth, MeshPitchDiameter: m.primitive, MeshShaft: m.shaft, Rows: 1 }); }
 export const isCrown = e => e.Type === 'crown';
+export const isShaft = p => p.DocumentType === 'shaft';
+export const bore = (p, e) => (isShaft(p) && p.ShaftSingleBore === false ? e.AxialBoreDiameter : p.Bore) || 0;
+export const keyed = p => isShaft(p) ? !!p.ShaftInternalKeyway : !!p.Keyway;
 export const length = e => isCrown(e) ? e.Width : e.Length;
 export const total = p => p.Elements.reduce((a, e) => a + length(e), 0);
 export function outer(e) {
@@ -25,50 +34,50 @@ export function outer(e) {
   return e.Family === 'gear' ? e.Module * (z + 2) : e.Pitch / Math.sin(Math.PI / z) + e.Pitch * (2.25 - 1.6 / z) / 2 - e.RollerDiameter;
 }
 /** Radio del fondo del diente (o del cuerpo): el material macizo que queda seguro. */
-export const root = e => !isCrown(e) ? e.Diameter / 2 : e.Family === 'gear' ? e.Module * (e.Teeth - 2.5) / 2 : e.Pitch / Math.sin(Math.PI / e.Teeth) / 2 - e.RollerDiameter / 2;
+export const root = e => !isCrown(e) ? e.Diameter / 2 : e.Family === 'gear' ? e.Module * (e.Teeth - 2.5) / 2 : e.Family === 'mesh' ? (e.MeshPitchDiameter || 70) / 2 - Math.max(e.MeshWire || 0, 1) : e.Pitch / Math.sin(Math.PI / e.Teeth) / 2 - e.RollerDiameter / 2;
 export const fmt = n => String(Number(n.toFixed(3)));
 export const sign = e => !isCrown(e) && e.Section === 'square' ? '□' : 'Ø';
-export const family = e => e.Family === 'gear' ? `Módulo ${fmt(e.Module)}` : e.Family === 'mesh' ? 'Banda metálica' : `Cadena ${e.ChainCode}`;
+export const family = e => e.Family === 'gear' ? `Módulo ${fmt(e.Module)}` : e.Family === 'mesh' ? `Banda ${fmt(e.Pitch)} × ${fmt(e.MeshWire || 0)}` : `Cadena ${e.ChainCode}`;
 export const title = e => isCrown(e) ? `${e.Family === 'gear' ? 'M' + fmt(e.Module) : e.Family === 'mesh' ? 'Banda' : e.ChainCode} · Z${e.Teeth} · ${fmt(e.Width)} mm` : `${sign(e)}${fmt(e.Diameter)} × ${fmt(e.Length)} mm`;
 export const starts = p => { let at = 0; return p.Elements.map(e => { const from = at; at += length(e); return { e, from, to: at }; }); };
 
-/** La web edita piñones con cuerpos, coronas, agujero y chavetero. Lo demás (ejes, mecanizados, bandas) se puede ver, pero no tocar. */
-export const editable = p => p.DocumentType === 'sprocket' && p.ShaftSingleBore !== false && !p.ShaftInternalKeyway && ['SetScrews', 'ExtraHoles', 'Recesses', 'ShaftKeyways', 'Edges', 'Grooves'].every(k => !p[k]?.length)
-  && p.Elements.every(e => isCrown(e) ? ['chain', 'gear'].includes(e.Family) : e.Type === 'body' && ['round', 'square', undefined].includes(e.Section) && !e.FlatEnabled && !e.ExternalThread);
+/** Una pieza con elementos de una versión futura se puede ver, pero no tocar. */
+export const editable = p => p.Elements.every(e => e.Type === 'body' || e.Type === 'crown' && ['chain', 'gear', 'mesh'].includes(e.Family));
 
 export function validate(p) {
-
-  const bore = p.Bore;
-  if (!(bore >= 0)) return 'Revisa el diámetro del agujero.';
+  const shaft = isShaft(p); if (!editable(p)) return 'Geometría de una versión posterior: solo se puede ver.';
+  if (!(p.Bore >= 0)) return 'Revisa el diámetro del agujero.';
   for (const e of p.Elements) {
-    const name = isCrown(e) ? 'la corona' : 'el cuerpo';
+    const name = isCrown(e) ? 'la corona' : shaft ? 'el tramo' : 'el cuerpo';
     if (!(length(e) > 0)) return `Revisa la longitud de ${name}.`;
     if (isCrown(e)) {
+      if (shaft) return 'Un eje no puede llevar coronas.';
       if (!Number.isInteger(e.Teeth) || e.Teeth < 6 || e.Teeth > 120) return 'Dientes: un número entero de 6 a 120.';
       if (e.Family === 'gear' && !(e.Module > 0)) return 'Revisa el módulo.';
-      if (!(e.OuterDiameter >= 0)) return 'Revisa el diámetro exterior.';
+      if (!((e.OuterDiameter ?? 0) >= 0)) return 'Revisa el diámetro exterior.';
       if (outer(e) <= root(e) * 2 + .001) return 'El diámetro exterior no puede ser menor que el fondo del dentado.';
       if (e.Family === 'chain' && e.Rows > 1) { const one = chains.find(c => c.code === e.ChainCode.split('-')[0] + '-1'); if (one && e.Width <= one.width * e.Rows) return 'La corona es demasiado estrecha para sus hileras de cadena.'; }
-    } else if (!(e.Diameter > 0)) return 'Revisa el diámetro del cuerpo.';
-    if (bore >= root(e) * 2 - .001) return `El agujero de Ø${fmt(bore)} no cabe en ${name} ${title(e)}.`;
+    } else if (!(e.Diameter > 0)) return `Revisa el diámetro de ${name.replace('el ', 'un ')}.`;
+    const b = bore(p, e); if (shaft && p.ShaftSingleBore === false && Number.isNaN(e.AxialBoreDiameter)) return 'Revisa el agujero del tramo.';
+    if (b >= root(e) * 2 - .001) return `El agujero de Ø${fmt(b)} no cabe en ${name} ${title(e)}.`;
   }
-  if (p.Keyway) {
-    if (!(bore > 0)) return 'El chavetero necesita un agujero.';
-    if (!(p.KeyWidth > 0 && p.KeyWidth < bore && p.KeyDepth > 0)) return 'Revisa el ancho y la profundidad del chavetero.';
-    if (p.Elements.some(e => bore / 2 + p.KeyDepth >= root(e))) return 'El chavetero se sale del material. Reduce su profundidad.';
+  if (p.Keyway && !shaft) {
+    if (!(p.Bore > 0)) return 'El chavetero necesita un agujero.';
+    if (!(p.KeyWidth > 0 && p.KeyWidth < p.Bore && p.KeyDepth > 0)) return 'Revisa el ancho y la profundidad del chavetero.';
+    if (p.Elements.some(e => p.Bore / 2 + p.KeyDepth >= outer(e) / 2)) return 'El chavetero se sale del material. Reduce su profundidad.';
   }
-  return null;
+  const bad = machining(p); return bad && (/[.]$/.test(bad) ? bad : bad + '.');
 }
 
 /** Contorno dentado en milímetros, con el mismo perfil que el sólido. */
 export function teeth(e) {
-  const z = e.Teeth, gear = e.Family === 'gear', ro = outer(e) / 2, r0 = gear ? Math.max(.5, root(e)) : Math.max(1, root(e)), depth = ro - r0, pts = [];
+  const z = e.Teeth, gear = e.Family === 'gear', ro = outer(e) / 2, mesh = e.Family === 'mesh', r0 = gear ? Math.max(.5, root(e)) : mesh ? Math.max(1, (e.MeshPitchDiameter || ro * 1.8) / 2 - (e.MeshWire || 0) * .7) : Math.max(1, root(e)), depth = ro - r0, pts = [];
   const smooth = t => t * t * (3 - 2 * t);
   for (let i = 0; i < z * 24; i++) {
     const u = (i % 24) / 24, q = Math.min(u, 1 - u);
     const f = gear ? (q < .2 ? .02 * smooth(q / .2) : q < .37 ? .02 + .96 * smooth((q - .2) / .17) : .98 + .02 * smooth((q - .37) / .13))
-      : (q < .16 ? .035 * smooth(q / .16) : q < .39 ? .035 + .9 * smooth((q - .16) / .23) : .935 + .065 * smooth((q - .39) / .11));
-    const r = r0 + depth * f - (gear ? 0 : .012 * depth * ((q - .5) / .11) ** 2), a = 2 * Math.PI * i / (z * 24);
+      : mesh ? (q < .28 ? 0 : q < .4 ? smooth((q - .28) / .12) : 1) : (q < .16 ? .035 * smooth(q / .16) : q < .39 ? .035 + .9 * smooth((q - .16) / .23) : .935 + .065 * smooth((q - .39) / .11));
+    const r = r0 + depth * f - (gear || mesh ? 0 : .012 * depth * ((q - .5) / .11) ** 2), a = 2 * Math.PI * i / (z * 24);
     pts.push([Math.sin(a) * r, -Math.cos(a) * r]);
   }
   return pts;

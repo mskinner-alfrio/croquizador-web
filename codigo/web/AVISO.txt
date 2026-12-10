@@ -1,4 +1,4 @@
-Croquizador de Ejes y Piñones — versión web de prueba
+Croquizador de Ejes y Piñones — versión web
 Creado por Kolopenco.
 
 Se entrega sin garantía. Comprueba siempre las medidas antes de fabricar.

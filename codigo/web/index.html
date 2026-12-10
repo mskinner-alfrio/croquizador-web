@@ -17,12 +17,13 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<header>
+<header class="bluebar">
   <button class="glass" id="catalog" aria-label="Catálogo"><svg viewBox="0 0 24 24"><path d="M6.5 3.5H18.5V20.5H6.5A2 2 0 0 1 4.5 18.5V5.5A2 2 0 0 1 6.5 3.5ZM4.5 18A2 2 0 0 1 6.5 16.5H18.5M9 7.5H14.5"/></svg></button>
   <div class="who"><h1 id="code"></h1><p id="sub"></p></div>
-  <button id="save" disabled>Guardar</button>
+  <button class="save" id="save" disabled>Guardar</button>
   <button class="glass" id="more" aria-label="Más opciones"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></button>
 </header>
+<button id="back" hidden></button>
 <nav>
   <button class="btn" id="open3d"><i><svg viewBox="0 0 24 24"><path d="M12 3 20 7.5V16.5L12 21 4 16.5V7.5ZM4 7.5 12 12 20 7.5M12 12V21"/></svg></i>Vista 3D</button>
   <button class="btn" id="openplan"><i><svg viewBox="0 0 24 24"><path d="M7 3.5H14L19 8.5V20.5H7ZM14 3.5V8.5H19M13 11.5V17M10.5 14.7 13 17.2 15.5 14.7"/></svg></i>Plano PDF</button>
@@ -39,9 +40,19 @@
 </footer>
 <div id="shade"></div>
 <section id="sheet" role="dialog" aria-label="Medidas" inert></section>
+<section id="setview" aria-label="Conjunto de piñones" inert>
+  <div class="bluebar">
+    <button class="glass" id="setclose" aria-label="Volver al catálogo"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12 14.5 19"/></svg></button>
+    <div class="who"><h2 id="setcode"></h2><p id="setname"></p></div>
+    <button class="save" id="setsave" disabled>Guardar</button>
+    <button class="glass" id="setmore" aria-label="Más opciones"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></button>
+  </div>
+  <div id="settools"></div>
+  <div id="setbody"><div id="setarea"><canvas id="setcanvas" aria-label="Croquis del conjunto"></canvas></div><div id="setpanel"></div></div>
+</section>
 <div id="menu" hidden></div>
 <section id="full" role="dialog" aria-modal="true" inert><div class="top"><h2 id="fulltitle"></h2><button class="btn main" id="share" hidden>Compartir</button><button class="btn" id="closefull">Cerrar</button></div><div id="fullbody"></div></section>
-<div id="askbox" inert><div id="ask" role="alertdialog" aria-modal="true"><h2></h2><p></p><div class="row"></div></div></div>
+<div id="askbox" inert><div id="ask" role="alertdialog" aria-modal="true"><h2></h2><p></p><div id="askextra"></div><div class="row"></div></div></div>
 <noscript>Esta aplicación necesita JavaScript.</noscript>
 <script type="module" src="js/app.js"></script>
 </body>
