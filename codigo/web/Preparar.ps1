@@ -11,6 +11,7 @@ foreach ($d in 'cad\vendor', 'licencias') { New-Item -ItemType Directory -Force 
 foreach ($f in 'index.html', 'app.css', 'visor.html', 'manifest.webmanifest', 'js', 'icons') { Copy-Item -LiteralPath (Join-Path $web $f) -Destination $Destino -Recurse }
 foreach ($f in 'worker.js', 'solid-engine.js', 'viewer.js') { Copy-Item -LiteralPath (Join-Path $assets "cad\$f") -Destination (Join-Path $Destino 'cad') }
 foreach ($f in 'occt.wasm', 'occt.js', 'replicad.js') { Copy-Item -LiteralPath (Join-Path $assets "cad\vendor\$f") -Destination (Join-Path $Destino 'cad\vendor') }
+foreach ($f in 'pinon', 'eje') { Copy-Item -LiteralPath (Join-Path $web "..\android\app\src\main\res\drawable-nodpi\${f}_preview.png") -Destination (Join-Path $Destino "icons\$f.png") }
 foreach ($f in 'Replicad-MIT.txt', 'OpenCascadeJS-LGPL-2.1.txt', 'OCCT-Exception.txt', 'FreeType-FTL.txt', 'RapidJSON-MIT.txt') { Copy-Item -LiteralPath (Join-Path $assets "licenses\$f") -Destination (Join-Path $Destino 'licencias') }
 Copy-Item -LiteralPath (Join-Path $web 'AVISO.txt') -Destination (Join-Path $Destino 'licencias')
 [IO.File]::WriteAllText((Join-Path $Destino '.nojekyll'), '')

@@ -47,7 +47,7 @@ hacia dónde gira cada eje y a qué velocidad**. También puedes poner de fondo 
 
 A pie de máquina, con el móvil en la mano. En la imagen, la versión web; la de Android hace lo mismo.
 
-<p align="center"><img src="capturas/movil.png" alt="Editor, vista 3D y conjunto de piñones en el móvil"></p>
+<p align="center"><img src="capturas/movil.png" alt="Inicio, editor, vista 3D y conjunto de piñones en el móvil"></p>
 
 ## Qué incluye
 

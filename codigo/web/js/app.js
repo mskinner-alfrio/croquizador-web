@@ -21,6 +21,15 @@ const dirty = () => JSON.stringify(part) !== baseline;
 const shape = ({ Code, Name, Machine, Position, Notes, Material, Treatment, Hardness, Finish, Tolerance, PhotoPath, UpdatedUtc, CreatedUtc, DocumentId, ...p }) => JSON.stringify([p.Elements.map(({ Label, ...e }) => e), p]);
 const same = r => !!r && r.key === shape(shown);
 
+// ---- Inicio ----
+const atHome = () => document.body.classList.contains('home'), cover = on => { document.body.classList.toggle('home', on); $('#home').inert = !on; for (const s of ['header', 'nav', 'main', 'footer']) $(s).inert = on; };
+function home() { $('#resumecode').textContent = `${part.Code}${part.Name ? ' · ' + part.Name : ''}`; $('.resume').hidden = !(dirty() && !locked() && touched()); $('#partsnote').textContent = docs.length ? `${docs.length === 1 ? '1 pieza guardada' : docs.length + ' piezas guardadas'}. Busca por código, nombre o máquina.` : 'Aquí quedan las piezas que guardes. Busca por código, nombre o máquina.'; cloud(); cover(true); }
+const GO = { resume: () => cover(false), sprocket: () => fresh('sprocket'), shaft: () => fresh('shaft'), parts: () => { shelf = 'parts'; catalog(); }, sets: () => { shelf = 'sets'; catalog(); } };
+$('#home').onclick = ev => { const b = ev.target.closest('[data-go]'); if (b) GO[b.dataset.go](); };
+/** Con un conjunto esperando detrás de la pieza, primero se cierra ese conjunto. */
+$('#gohome').onclick = async () => { if (await sheet.close() && ($('#back').hidden || await sets.leave())) home(); };
+$('#by').textContent = `Creado por Kolopenco · Web ${M.VERSION}`; cover(true);
+
 // ---- Vistas ----
 function paint() {
   const views = same(exact) ? exact.views : M.editable(shown) ? D.quick(shown) : null;
@@ -153,13 +162,14 @@ $('#openinfo').onclick = info;
 // ---- Menú ----
 const menu = $('#menu'), TYPES = { sprocket: 'Piñón', shaft: 'Eje' };
 function openMenu(ev) {
-  ev.stopPropagation(); if (!menu.hidden) { menu.hidden = true; return; } const set = sets.shown(), rows = set ? [['setcopy', 'Duplicar el conjunto'], sets.saved() && ['setdel', 'Eliminar el conjunto', 'danger']]
-    : [['sprocket', 'Piñón nuevo'], ['shaft', 'Eje nuevo'], ['set', 'Conjunto nuevo'], baseline && ['copy', 'Duplicar la pieza'], !locked() && ['mirror', 'Invertir la pieza'], ['code', 'Copiar el código'], ['uncode', 'Importar con código'], ['import', 'Importar un catálogo'], ['export', 'Exportar el catálogo'], baseline && ['del', 'Eliminar del catálogo', 'danger'], ['data', 'Datos de la aplicación'], ['legal', 'Licencias']];
+  ev.stopPropagation(); if (!menu.hidden) { menu.hidden = true; return; } const set = sets.shown(), away = [['import', 'Importar un catálogo'], ['export', 'Exportar el catálogo'], ['data', 'Datos de la aplicación'], ['legal', 'Licencias']], rows = set ? [['setcopy', 'Duplicar el conjunto'], sets.saved() && ['setdel', 'Eliminar el conjunto', 'danger']]
+    : atHome() ? [['uncode', 'Importar con código'], ...away] : [['parts', 'Catálogo'], ['sprocket', 'Piñón nuevo'], ['shaft', 'Eje nuevo'], ['set', 'Conjunto nuevo'], baseline && ['copy', 'Duplicar la pieza'], !locked() && ['mirror', 'Invertir la pieza'], ['code', 'Copiar el código'], ['uncode', 'Importar con código'], baseline && ['del', 'Eliminar del catálogo', 'danger']];
   menu.innerHTML = rows.filter(Boolean).map(([m, t, look]) => `<button data-m="${m}" class="${look || ''}">${t}</button>`).join(''); menu.hidden = false; menu.scrollTop = 0;
 }
-$('#more').onclick = $('#setmore').onclick = openMenu;
+$('#more').onclick = $('#homemore').onclick = $('#setmore').onclick = openMenu;
 document.addEventListener('click', ev => { if (!menu.contains(ev.target)) menu.hidden = true; });
 const DO = {
+  parts: GO.parts,
   sprocket: () => fresh('sprocket'), shaft: () => fresh('shaft'), set: newSet, setcopy: () => sets.duplicate(), setdel: () => sets.erase(), copy: async () => { if (await leave()) try { show(await store.duplicate(part)); await docsChanged(); drive.changed(); } catch (e) { say('No se ha duplicado', e.message); } }, del: erase,
   async mirror() { if (fault()) { say('Revisa la pieza', fault()); return; } part = X.mirror(part); refresh(); },
   async code() {
@@ -169,14 +179,14 @@ const DO = {
   },
   async uncode(text = '') {
     if (!await leave()) return; const go = ask('Importar con código', 'Pega el código que empieza por CEP. Entra como pieza nueva.', [['Cancelar'], ['Importar', 'main']], `<textarea id="cep" rows="5" autocapitalize="characters" autocomplete="off" spellcheck="false">${esc(text)}</textarea>`); if (await go !== 1) return; text = $('#cep').value;
-    try { const p = await decode(text, 'PM-0000'), bad = M.validate(p); if (bad) throw Error(`La pieza del código no se puede hacer: ${bad}`); const q = await store.importOne(p); await docsChanged(); show(q); drive.changed(); say('Pieza importada', `${q.Code} ya está en el catálogo.`); } catch (e) { await say('No se ha importado', e.message); DO.uncode(text); }
+    try { const p = await decode(text, 'PM-0000'), bad = M.validate(p); if (bad) throw Error(`La pieza del código no se puede hacer: ${bad}`); const q = await store.importOne(p); await docsChanged(); show(q); cover(false); drive.changed(); say('Pieza importada', `${q.Code} ya está en el catálogo.`); } catch (e) { await say('No se ha importado', e.message); DO.uncode(text); }
   },
   async import() {
     const f = await choose(); if (!f) return;
     try {
       const b = await pack.read(new Uint8Array(await f.arrayBuffer())), what = `${b.docs.length} pieza(s)${b.sets.length ? ` y ${b.sets.length} conjunto(s)` : ''}`;
       if (await ask('Importar un catálogo', `El archivo trae ${what}. Se añaden a lo que ya tienes: nada se sustituye, y lo que coincida de número entra con otro nuevo.`, [['Cancelar'], ['Importar', 'main']]) !== 1) return;
-      const r = await store.importPack(b); await docsChanged(); await sets.reload(); list(); drive.changed(); say('Catálogo importado', `Piezas añadidas: ${r.docs}. Conjuntos añadidos: ${r.sets}.${r.renamed ? ` Con número nuevo: ${r.renamed}.` : ''}`);
+      const r = await store.importPack(b); await docsChanged(); await sets.reload(); list(); if (atHome()) home(); drive.changed(); say('Catálogo importado', `Piezas añadidas: ${r.docs}. Conjuntos añadidos: ${r.sets}.${r.renamed ? ` Con número nuevo: ${r.renamed}.` : ''}`);
     } catch (e) { say('No se ha importado', e.message); }
   },
   async export() {
@@ -221,12 +231,12 @@ async function leave() {
 const touched = () => { if (baseline) return true; const bare = p => JSON.stringify({ ...p, DocumentId: 0, Code: 0, Elements: p.Elements.map(e => ({ ...e, Id: 0 })) }); return bare(part) !== bare(M.create(part.DocumentType)); };
 async function fresh(type) {
   if (!await leave()) return; const p = M.create(type); try { p.Code = await store.reserve(type); } catch { /* sin catálogo se queda el número inicial; al guardar se comprueba */ }
-  show(p); baseline = ''; title(); if (screen.name) shut();
+  show(p); baseline = ''; title(); cover(false); if (screen.name) shut();
 }
 async function erase() {
   const code = part.Code, used = sets.usedIn(part.DocumentId), linked = drive.email() ? ' También se borrará de Google Drive y de tus otros dispositivos.' : '', inside = used.length ? `\n\nEstá montada en ${used.map(a => a.Code).join(', ')}: allí quedará su hueco.` : '';
   if (await ask(`Eliminar ${code}`, `Se quitará del catálogo. Su número no se vuelve a usar.${linked}${inside}`, [['Cancelar'], ['Eliminar', 'danger']]) !== 1) return;
-  try { await store.remove(part.DocumentId); await docsChanged(); drive.changed(); baseline = JSON.stringify(part); await fresh(part.DocumentType); } catch (e) { say('No se ha eliminado', e.message); }
+  try { await store.remove(part.DocumentId); await docsChanged(); drive.changed(); baseline = JSON.stringify(part); await fresh(part.DocumentType); home(); GO.parts(); } catch (e) { say('No se ha eliminado', e.message); }
 }
 
 // ---- Catálogo y conjuntos ----
@@ -235,36 +245,35 @@ function list() {
   const box = $('#items'); if (!box) return; const ok = matcher($('#find').value), item = (key, pic, code, name, small, more = '') => `<button class="item" data-${key}>${pic}<span><b>${esc(code)}${name ? ' · ' + esc(name) : ''}</b><small>${esc(small)}</small></span>${more}</button>`;
   const rows = shelf === 'sets' ? sets.list.filter(a => sets.matches(a, ok)).map(a => item(`set="${esc(a.DocumentId)}"`, `<i class="thumb">${sets.thumb(a)}</i>`, a.Code, a.Name, [a.Machine, sets.brief(a)].filter(Boolean).join(' · ')))
     : docs.filter(p => ok([p.Code, p.Name, p.Machine, p.Position, brief(p), ...sets.usedIn(p.DocumentId).map(a => a.Code)])).sort((a, b) => String(b.UpdatedUtc || '').localeCompare(String(a.UpdatedUtc || ''))).map(p => item(`open="${esc(p.DocumentId)}"`, picture(p), p.Code, p.Name, [p.Machine, brief(p)].filter(Boolean).join(' · '), M.editable(p) ? '' : '<em>Solo ver</em>'));
-  const none = (shelf === 'sets' ? sets.list : docs).length ? 'Nada coincide con la búsqueda.' : shelf === 'sets' ? 'Todavía no hay conjuntos. Crea uno para dibujar cómo van montados los piñones de una máquina.' : 'Todavía no hay piezas. Pulsa «Guardar» en la que estás dibujando.';
+  const none = (shelf === 'sets' ? sets.list : docs).length ? 'Nada coincide con la búsqueda.' : shelf === 'sets' ? 'Todavía no hay conjuntos. Crea uno para dibujar cómo van montados los piñones de una máquina.' : 'Todavía no hay piezas. Crea una con «Nuevo» y pulsa «Guardar».';
   box.innerHTML = rows.join('') || `<p class="wait">${none}</p>`; pictures(box);
 }
 function cloud() {
-  const box = $('#cloud'); if (!box) return; const who = drive.email(), s = drive.state; if (!drive.available) { box.hidden = true; return; }
+  const who = drive.email(), s = drive.state;
   const text = !who ? 'Comparte el catálogo con Windows y Android.' : s.syncing ? 'Sincronizando…' : s.text ? s.text[0].toUpperCase() + s.text.slice(1) : s.pending ? 'Hay cambios sin enviar.' : 'Toca para ver si hay cambios.';
-  box.innerHTML = `<div><b>Google Drive</b><small>${who ? esc(who) + '<br>' : ''}${esc(text)}${s.unreadable.length ? `<br>Sin poder leer: ${esc(s.unreadable.join(', '))}. Siguen intactas en Drive.` : ''}</small></div><button class="btn ${who ? '' : 'main'}" data-sync ${s.syncing ? 'disabled' : ''}>${who ? 'Sincronizar' : 'Conectar'}</button>${who ? '<button class="btn" data-off>Desconectar</button>' : ''}`;
+  for (const box of document.querySelectorAll('.cloud')) if (!drive.available) box.hidden = true; else box.innerHTML = `<div><b>Google Drive</b><small>${who ? esc(who) + '<br>' : ''}${esc(text)}${s.unreadable.length ? `<br>Sin poder leer: ${esc(s.unreadable.join(', '))}. Siguen intactas en Drive.` : ''}</small></div><button class="btn ${who ? '' : 'main'}" data-sync ${s.syncing ? 'disabled' : ''}>${who ? 'Sincronizar' : 'Conectar'}</button>${who ? '<button class="btn" data-off>Desconectar</button>' : ''}`;
 }
 const tabs = () => `<div class="seg" id="shelf"><button data-shelf="parts" class="${shelf === 'parts' ? 'on' : ''}">Piezas</button><button data-shelf="sets" class="${shelf === 'sets' ? 'on' : ''}">Conjuntos</button></div>`;
 async function catalog() {
-  open('catalog', 'Catálogo', `<div class="list">${tabs()}<div class="tools"><input id="find" type="search" autocomplete="off" placeholder="Buscar" aria-label="Buscar"><button class="btn main" data-new>＋ Nuevo</button></div><div id="cloud"></div><div id="items"></div></div>`);
+  open('catalog', 'Catálogo', `<div class="list">${tabs()}<div class="tools"><input id="find" type="search" autocomplete="off" placeholder="Buscar" aria-label="Buscar"><button class="btn main" data-new>＋ Nuevo</button></div><div class="cloud"></div><div id="items"></div></div>`);
   cloud(); try { docs = (await store.load()).docs; await sets.reload(); sets.reindex(); list(); } catch (e) { const b = $('#items'); if (b) b.innerHTML = `<p class="wait">No se puede leer el catálogo: ${esc(e.message)}</p>`; }
 }
-$('#catalog').onclick = async () => { if (await sheet.close()) catalog(); };
 async function newSet() { if (!await sets.leave()) return; await sets.create(); if (screen.name) shut(); }
 async function openSet(key) { const now = sets.current(); if (now?.DocumentId === key) sets.enter(); else { const a = sets.list.find(x => x.DocumentId === key); if (!a || !await sets.leave()) return; sets.openSet(a); } $('#back').hidden = true; shut(); }
 sets.setup({
   docs: () => docs, picture, pictures, changed: () => { list(); drive.changed(); }, linked: () => !!drive.email(), closed: () => { $('#back').hidden = true; },
-  async openPart(d) { if (d.DocumentId !== part.DocumentId) { if (!await leave()) return; show(d); } sets.hide(); $('#back').textContent = `‹ Volver a ${sets.current().Code}`; $('#back').hidden = false; },
+  async openPart(d) { if (d.DocumentId !== part.DocumentId) { if (!await leave()) return; show(d); } cover(false); sets.hide(); $('#back').textContent = `‹ Volver a ${sets.current().Code}`; $('#back').hidden = false; },
 });
 $('#back').onclick = async () => { if (await sheet.close()) { $('#back').hidden = true; sets.enter(); } };
-$('#setclose').onclick = async () => { if (await sets.leave()) { shelf = 'sets'; catalog(); } };
+$('#setclose').onclick = async () => { if (await sets.leave()) { home(); GO.sets(); } };
 $('#fullbody').addEventListener('input', ev => {
   const t = ev.target, k = t.dataset.f; if (t.id === 'find') list(); if (!k) return; part[k] = t.value.trim(); refresh();
 });
-$('#fullbody').addEventListener('click', async ev => {
+for (const s of ['#fullbody', '#home']) $(s).addEventListener('click', async ev => {
   const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.shelf) { shelf = d.shelf; for (const x of $('#shelf').children) x.classList.toggle('on', x === b); list(); }
   else if ('new' in d) { if (shelf === 'sets') newSet(); else { const n = await ask('Pieza nueva', '', [['Cancelar']], '<button class="btn" data-pick="sprocket">Piñón</button><button class="btn" data-pick="shaft">Eje</button>'); if (n) fresh(n); } }
-  else if (d.open) { const p = docs.find(x => x.DocumentId === d.open); if (p && (p.DocumentId === part.DocumentId || await leave())) { if (p.DocumentId !== part.DocumentId) show(docs.find(x => x.DocumentId === d.open) || p); if (sets.shown()) sets.hide(); shut(); } }
+  else if (d.open) { const p = docs.find(x => x.DocumentId === d.open); if (p && (p.DocumentId === part.DocumentId || await leave())) { if (p.DocumentId !== part.DocumentId) show(docs.find(x => x.DocumentId === d.open) || p); if (sets.shown()) sets.hide(); cover(false); shut(); } }
   else if (d.set) openSet(d.set);
   else if ('photoadd' in d) { const f = await choose('image/*'); if (f) try { part.PhotoPath = (await store.keepPhoto(f)).ref; refresh(); photo(); } catch (e) { say('No se ha añadido la foto', e.message); } }
   else if ('photodel' in d) { part.PhotoPath = ''; refresh(); photo(); }
@@ -275,7 +284,7 @@ $('#fullbody').addEventListener('click', async ev => {
 drive.onChange(async report => {
   cloud(); if (!report) return;
   if (report.downloaded || report.deletedHere || report.notices.length) {
-    docs = (await store.load()).docs; sets.reindex(); await sets.synced(); list(); const mine = docs.find(p => store.identity(p.DocumentId) === store.identity(part.DocumentId));
+    docs = (await store.load()).docs; sets.reindex(); await sets.synced(); list(); if (atHome()) home(); const mine = docs.find(p => store.identity(p.DocumentId) === store.identity(part.DocumentId));
     if (baseline && !dirty()) { if (mine && JSON.stringify(mine) !== baseline) { if (await sheet.close()) show(mine); } else if (!mine) { baseline = ''; title(); } }
   }
   if (report.notices.length) say('Google Drive', report.notices.join('\n\n'));
@@ -284,7 +293,7 @@ drive.onChange(async report => {
 refresh(true);
 store.load().then(async cat => {
   docs = cat.docs; const mine = docs.find(p => store.identity(p.DocumentId) === store.identity(part.DocumentId)); if (mine) { baseline = JSON.stringify(mine); title(); }
-  await sets.reload(); sets.reindex(); await store.tidyPhotos([part.PhotoPath, ...sets.photos()]).catch(() => {});
+  if (atHome()) home(); await sets.reload(); sets.reindex(); await store.tidyPhotos([part.PhotoPath, ...sets.photos()]).catch(() => {});
   const left = sets.draft(); if (left && (left.Nodes.length || left.Photo)) { if (await ask('Conjunto sin guardar', `${left.Code} se quedó con cambios sin guardar. ¿Quieres recuperarlo?`, [['Recuperar', 'main'], ['Descartar', 'danger']]) === 0) sets.openSet(left, true); else sets.dropDraft(); }
   const trouble = await drive.start(); if (trouble) say('Google Drive', trouble);
 }).catch(() => { saveFailed = true; });

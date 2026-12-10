@@ -1,6 +1,6 @@
 // Pieza paramétrica, con el mismo formato (esquema 7) que Windows y Android. Milímetros, eje X de izquierda a derecha.
 import { validate as machining } from './machining.js';
-export const VERSION = '0.5';
+export const VERSION = '0.6';
 export const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.7,2],['05B-3',8,5,14.6,3],['06B-1',9.525,6.35,5.3,1],['06B-2',9.525,6.35,15.4,2],['06B-3',9.525,6.35,25.5,3],

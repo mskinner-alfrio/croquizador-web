@@ -16,9 +16,9 @@
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="stylesheet" href="app.css">
 </head>
-<body>
+<body class="home">
 <header class="bluebar">
-  <button class="glass" id="catalog" aria-label="Catálogo"><svg viewBox="0 0 24 24"><path d="M6.5 3.5H18.5V20.5H6.5A2 2 0 0 1 4.5 18.5V5.5A2 2 0 0 1 6.5 3.5ZM4.5 18A2 2 0 0 1 6.5 16.5H18.5M9 7.5H14.5"/></svg></button>
+  <button class="glass" id="gohome" aria-label="Inicio"><svg viewBox="0 0 24 24"><path d="M4 11 12 4 20 11M6 9.5V19.5H10V14.5H14V19.5H18V9.5"/></svg></button>
   <div class="who"><h1 id="code"></h1><p id="sub"></p></div>
   <button class="save" id="save" disabled>Guardar</button>
   <button class="glass" id="more" aria-label="Más opciones"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></button>
@@ -40,6 +40,24 @@
 </footer>
 <div id="shade"></div>
 <section id="sheet" role="dialog" aria-label="Medidas" inert></section>
+<section id="home" aria-label="Inicio">
+  <div class="bluebar">
+    <img src="icons/icon-192.png" alt="">
+    <div class="who"><h1>Croquizador</h1><p id="by"></p></div>
+    <button class="glass" id="homemore" aria-label="Más opciones"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></button>
+  </div>
+  <div id="homebody"><div>
+    <h2>¿Qué quieres croquizar?</h2><p>Elige qué dibujar o abre lo que ya tienes guardado.</p>
+    <button class="resume" data-go="resume" hidden><span><b id="resumecode"></b><small>Tiene cambios sin guardar</small></span><em>Seguir</em></button>
+    <div class="cards">
+      <button class="big" data-go="sprocket"><i><img src="icons/pinon.png" alt=""></i><b>Piñón</b><small>Cadena, módulo o banda, con agujero y chavetero.</small><em>Nuevo piñón</em></button>
+      <button class="big" data-go="shaft"><i><img src="icons/eje.png" alt=""></i><b>Eje de máquina</b><small>Tramos cilíndricos o cuadrados y chaveteros.</small><em>Nuevo eje</em></button>
+      <button class="long" data-go="parts"><i><svg viewBox="0 0 24 24"><path d="M6.5 3.5H18.5V20.5H6.5A2 2 0 0 1 4.5 18.5V5.5A2 2 0 0 1 6.5 3.5ZM4.5 18A2 2 0 0 1 6.5 16.5H18.5M9 7.5H14.5"/></svg></i><span><b>Catálogo</b><small id="partsnote">Todas tus piezas guardadas. Busca por código, nombre o máquina.</small></span><em>Abrir</em></button>
+      <button class="long purple" data-go="sets"><i><svg viewBox="0 0 24 24"><path d="M8 10.5A4.5 4.5 0 1 1 7.99 10.5ZM8 13.5A1.5 1.5 0 1 1 7.99 13.5ZM17 4A3.5 3.5 0 1 1 16.99 4ZM5.2 11.4 14.8 4.8M11.4 18 19.6 9.9"/></svg></i><span><b>Conjuntos de piñones</b><small>Los piñones de una máquina con sus cadenas, su giro y su velocidad.</small></span><em>Abrir</em></button>
+    </div>
+    <div class="cloud"></div>
+  </div></div>
+</section>
 <section id="setview" aria-label="Conjunto de piñones" inert>
   <div class="bluebar">
     <button class="glass" id="setclose" aria-label="Volver al catálogo"><svg viewBox="0 0 24 24"><path d="M14.5 5 7.5 12 14.5 19"/></svg></button>
