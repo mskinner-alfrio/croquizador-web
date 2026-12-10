@@ -1,0 +1,33 @@
+CEP5 - ampliación compatible del código geométrico local (1.8.11)
+
+Mantiene el protocolo CEP1-CEP4: JSON de matrices en milímetros, UTF-8,
+compresión zlib, base32 RFC4648 y checksum SHA256 (primeros cuatro bytes).
+Solo geometría: sin código de catálogo, ficha, material, fotografía o GUID.
+
+Raíz CEP5: los mismos 13 campos de CEP4, con número de versión 5, más:
+índice 13: bordes = [índiceElemento, cara, objetivo, tipo, tamaño]
+índice 14: ranuras = [índiceElemento, objetivo, inicioLocal, ancho, profundidad]
+Cara: Izquierda / Derecha. Objetivo: Exterior / Interior.
+Tipo de borde: Chaflán / Radio. Chaflán a 45°, radio circular.
+Inicio de ranura: distancia a su primer borde desde el inicio del elemento.
+
+Matrices de cuerpos como CEP3/4 (12 campos). Coronas sin cambios.
+Taladros CEP5 (14 campos):
+[elemento, tipo, tamaño, dirección, profundidadTaladro, posiciónLocal,
+ ángulo, radioAlEje, lado, pasantePiezaCompleta, pasoRosca, tipoPaso,
+ roscaIzquierda, longitudRoscada]
+Indicadores booleanos como 0/1. Paso y longitud cero conservan la semántica
+de roscas antiguas: normal de tabla y misma longitud que el taladro.
+Los valores explícitos positivos representan los parámetros elegidos.
+Valores inválidos no se exportan. No se aproximan métricas no disponibles.
+
+CEP5 se emite solo si se necesitan los parámetros nuevos. El decodificador
+mantiene intactas las reglas y longitudes de las matrices CEP1-CEP4.
+Los vínculos se reconstruyen por índice y se crean nuevos GUID locales.
+La posición axial global siempre se deriva del perfil, nunca de coordenadas
+de pantalla. Al invertir se cambia inicio a L-inicio-ancho para las ranuras.
+
+Persistencia completa: Part / CatalogEnvelope schema 7. Los acabados y
+ranuras se serializan en Edges y Grooves, junto con todos los datos anteriores.
+El borrador de recuperación es separado y admite valores numéricos incompletos
+para no perder edición; no los normaliza silenciosamente al recuperarlos.

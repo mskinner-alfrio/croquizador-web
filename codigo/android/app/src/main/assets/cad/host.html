@@ -1,0 +1,22 @@
+<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'unsafe-inline'"></head><body><script>
+// Un worker "caliente": OCCT queda cargado entre cambios. Solo se sustituye si hay que
+// cancelar un cálculo en curso, tras un error, o cada RECYCLE piezas (higiene de memoria WASM).
+const RECYCLE=12;
+let worker=null,busy=false,activeKey=null,runs=0,compiled=null;
+function send(message){AndroidCAD.message(JSON.stringify(message));}
+function spawn(){
+ const w=new Worker('worker.js');
+ w.onmessage=function(e){if(worker!==w)return;const m=e.data;if(m.warm)return;if(!busy||m.key!==activeKey)return;
+  if(m.result||m.error){busy=false;activeKey=null;runs++;send(m);if(m.error||runs>=RECYCLE)replace();}else send(m);};
+ w.onerror=function(e){if(worker!==w)return;const key=activeKey,was=busy;busy=false;activeKey=null;replace();if(was)send({key,error:e.message||'No se pudo cargar el CAD'});};
+ w.postMessage({init:true,wasm:compiled});
+ return w;
+}
+function replace(){if(worker)worker.terminate();runs=0;worker=spawn();}
+window.generate=function(request){if(busy||!worker)replace();busy=true;activeKey=request.key;worker.postMessage(request);};
+window.cancel=function(){if(busy){busy=false;activeKey=null;replace();}};
+// Compila el WASM una sola vez; los workers siguientes solo lo instancian.
+(async()=>{try{const response=await fetch('vendor/occt.wasm');compiled=await WebAssembly.compile(await response.arrayBuffer());}catch(e){compiled=null;}
+ if(!worker)worker=spawn();})();
+AndroidCAD.ready();
+</script></body></html>

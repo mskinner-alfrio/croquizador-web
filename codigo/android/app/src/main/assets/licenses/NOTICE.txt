@@ -1,0 +1,32 @@
+Croquizador de Ejes y Piñones — Android 0.2
+Creado por Kolopenco.
+
+Bibliotecas incluidas en la aplicación:
+- AndroidX / Jetpack Compose y Material: The Android Open Source Project / Google.
+- Gson: Google Inc.
+- Kotlin y kotlinx.coroutines: JetBrains s.r.o. y sus contribuidores.
+- Anotaciones de JetBrains y Google Error Prone.
+- ZXing (QR) y PDFBox Android: Apache License 2.0.
+
+Estas bibliotecas se distribuyen bajo Apache License 2.0.
+
+Inicio de sesión para Google Drive (opcional):
+- Google Play services (play-services-auth y sus componentes): Google LLC, bajo el Android Software
+  Development Kit License Agreement, https://developer.android.com/studio/terms.html
+
+El texto íntegro se incluye en assets/licenses/Apache-2.0.txt.
+Se mantienen los avisos incluidos por las bibliotecas en el APK.
+
+Motor offline incluido:
+- Replicad 1.2.0, Steve Genoud y contribuidores: MIT (Replicad-MIT.txt).
+- replicad-opencascadejs 1.1.0: LGPL 2.1 (OpenCascadeJS-LGPL-2.1.txt).
+- Open CASCADE Technology 8.0.1: LGPL 2.1 con excepción OCCT (OCCT-Exception.txt).
+- FreeType: FreeType Project License; RapidJSON: MIT.
+- Bouncy Castle: MIT, copyright The Legion of the Bouncy Castle Inc.
+
+El runtime CAD es un componente separado y sustituible dentro de assets/cad/vendor/.
+No se ha modificado su binario. El paquete de fuentes de la entrega contiene las fuentes
+del kernel, enlaces fijados, configuración de compilación y bibliotecas originales.
+No se limita la modificación, depuración o sustitución permitida por sus licencias.
+Consulta THIRD_PARTY_SOURCES.md de la entrega para versiones y reconstrucción.
+Las herramientas de prueba no se incluyen en el APK entregado.

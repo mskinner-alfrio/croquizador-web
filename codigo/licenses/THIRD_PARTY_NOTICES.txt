@@ -1,0 +1,26 @@
+Esta aplicación utiliza Open CASCADE Technology (OCCT) 7.9.3 mediante los
+enlaces OCP/cadquery-ocp 7.9.3.1. Los componentes se distribuyen sin modificación
+y se mantienen como bibliotecas dinámicas en cad_engine/_internal.
+
+OCCT: LGPL 2.1 con excepción Open CASCADE.
+Textos completos: OCCT_LICENSE_LGPL_21.txt y OCCT_LGPL_EXCEPTION.txt.
+Código fuente de la versión: https://github.com/Open-Cascade-SAS/OCCT/tree/V7_9_3
+Archivo fuente: https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V7_9_3.zip
+
+OCP: licencia Apache 2.0 (OCP_LICENSE.txt).
+Código fuente: https://github.com/CadQuery/OCP
+Construcción de las bibliotecas distribuidas:
+https://github.com/CadQuery/ocp-build-system
+Paquete fijado: https://pypi.org/project/cadquery-ocp/7.9.3.1/
+
+VTK 9.5.2: BSD (VTK_LICENSE.txt), dependencia binaria del paquete OCP.
+Código fuente: https://github.com/Kitware/VTK/tree/v9.5.2
+Python 3.12: PSF (PYTHON_LICENSE.txt).
+PyInstaller: GPL con excepción de distribución del ejecutable
+(PYINSTALLER_COPYING.txt). Código fuente: https://github.com/pyinstaller/pyinstaller
+
+El adaptador propio está disponible en fuentes/cad_engine/occt_worker.py y puede
+reconstruirse para utilizar bibliotecas modificadas. Las bibliotecas incluidas
+pueden sustituirse por versiones ABI compatibles en la carpeta del motor.
+Se permite depurar modificaciones de las bibliotecas de código abierto según
+los términos de sus respectivas licencias.

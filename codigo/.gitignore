@@ -1,0 +1,5 @@
+
+# La prueba de Drive los crea cada vez
+android/compatibility/fixtures/drive/
+android/compatibility/fixtures/drive-pc/
+android/compatibility/fixtures/mobile/drive/

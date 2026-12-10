@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mismo dibujo que wpf_stage/Icono.png, sin su marco para que cada móvil aplique su forma. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_back"/>
+    <foreground android:drawable="@drawable/ic_launcher_art"/>
+    <monochrome android:drawable="@drawable/ic_launcher_mono"/>
+</adaptive-icon>
