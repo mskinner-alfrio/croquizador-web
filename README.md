@@ -5,9 +5,9 @@
 <p align="center">Gratis, en español y de código abierto. Sin cuentas, sin cuotas y sin publicidad.</p>
 
 <p align="center">
-  <a href="https://github.com/mskinner-alfrio/croquizador-web/releases/latest"><img src="capturas/boton-windows.svg" width="270" alt="Descargar para Windows"></a>
-  <a href="https://github.com/mskinner-alfrio/croquizador-web/releases/latest"><img src="capturas/boton-android.svg" width="270" alt="Descargar para Android"></a>
-  <a href="https://mskinner-alfrio.github.io/croquizador-web/"><img src="capturas/boton-web.svg" width="270" alt="Abrir la versión web"></a>
+  <a href="https://github.com/mskinner-alfrio/croquizador-web/releases/latest"><img src="capturas/boton-windows.svg" width="250" alt="Descargar para Windows"></a>
+  <a href="https://github.com/mskinner-alfrio/croquizador-web/releases/latest"><img src="capturas/boton-android.svg" width="250" alt="Descargar para Android"></a>
+  <a href="https://mskinner-alfrio.github.io/croquizador-web/"><img src="capturas/boton-web.svg" width="250" alt="Abrir la versión web"></a>
 </p>
 
 ## ¿Para qué sirve?
