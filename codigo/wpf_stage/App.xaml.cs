@@ -32,5 +32,9 @@ public partial class App : Application
         // Register before Loaded can display a modal storage/recovery notice.
         MainWindow.Show();
     }
-    protected override void OnExit(ExitEventArgs e){instance?.Dispose();base.OnExit(e);}
+    // Último paso: ventanas cerradas y datos ya en disco. Se termina aquí porque el cierre normal pasa por la limpieza de las
+    // bibliotecas de Windows (gráficos, vista previa PDF), donde el proceso se quedaba a veces girando sin fin y con el EXE bloqueado.
+    protected override void OnExit(ExitEventArgs e){instance?.Dispose();base.OnExit(e);if(!DiagnosticMode)TerminateProcess(GetCurrentProcess(),(uint)e.ApplicationExitCode);}
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process,uint exitCode);
 }
