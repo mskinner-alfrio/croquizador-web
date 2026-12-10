@@ -1,5 +1,5 @@
 // Pieza paramétrica, con el mismo formato (esquema 7) que Windows y Android. Milímetros, eje X de izquierda a derecha.
-export const VERSION = '0.1';
+export const VERSION = '0.3';
 export const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.7,2],['05B-3',8,5,14.6,3],['06B-1',9.525,6.35,5.3,1],['06B-2',9.525,6.35,15.4,2],['06B-3',9.525,6.35,25.5,3],
@@ -20,6 +20,7 @@ export const total = p => p.Elements.reduce((a, e) => a + length(e), 0);
 export function outer(e) {
   if (!isCrown(e)) return e.Diameter;
   if (e.OuterDiameter > 0) return e.OuterDiameter;
+  if (e.Family === 'mesh') return (e.MeshPitchDiameter || 70) + 2 * Math.max(e.MeshWire || 0, 1);
   const z = Math.max(6, e.Teeth);
   return e.Family === 'gear' ? e.Module * (z + 2) : e.Pitch / Math.sin(Math.PI / z) + e.Pitch * (2.25 - 1.6 / z) / 2 - e.RollerDiameter;
 }
@@ -27,11 +28,16 @@ export function outer(e) {
 export const root = e => !isCrown(e) ? e.Diameter / 2 : e.Family === 'gear' ? e.Module * (e.Teeth - 2.5) / 2 : e.Pitch / Math.sin(Math.PI / e.Teeth) / 2 - e.RollerDiameter / 2;
 export const fmt = n => String(Number(n.toFixed(3)));
 export const sign = e => !isCrown(e) && e.Section === 'square' ? '□' : 'Ø';
-export const family = e => e.Family === 'gear' ? `Módulo ${fmt(e.Module)}` : `Cadena ${e.ChainCode}`;
-export const title = e => isCrown(e) ? `${e.Family === 'gear' ? 'M' + fmt(e.Module) : e.ChainCode} · Z${e.Teeth} · ${fmt(e.Width)} mm` : `${sign(e)}${fmt(e.Diameter)} × ${fmt(e.Length)} mm`;
+export const family = e => e.Family === 'gear' ? `Módulo ${fmt(e.Module)}` : e.Family === 'mesh' ? 'Banda metálica' : `Cadena ${e.ChainCode}`;
+export const title = e => isCrown(e) ? `${e.Family === 'gear' ? 'M' + fmt(e.Module) : e.Family === 'mesh' ? 'Banda' : e.ChainCode} · Z${e.Teeth} · ${fmt(e.Width)} mm` : `${sign(e)}${fmt(e.Diameter)} × ${fmt(e.Length)} mm`;
 export const starts = p => { let at = 0; return p.Elements.map(e => { const from = at; at += length(e); return { e, from, to: at }; }); };
 
+/** La web edita piñones con cuerpos, coronas, agujero y chavetero. Lo demás (ejes, mecanizados, bandas) se puede ver, pero no tocar. */
+export const editable = p => p.DocumentType === 'sprocket' && p.ShaftSingleBore !== false && !p.ShaftInternalKeyway && ['SetScrews', 'ExtraHoles', 'Recesses', 'ShaftKeyways', 'Edges', 'Grooves'].every(k => !p[k]?.length)
+  && p.Elements.every(e => isCrown(e) ? ['chain', 'gear'].includes(e.Family) : e.Type === 'body' && ['round', 'square', undefined].includes(e.Section) && !e.FlatEnabled && !e.ExternalThread);
+
 export function validate(p) {
+
   const bore = p.Bore;
   if (!(bore >= 0)) return 'Revisa el diámetro del agujero.';
   for (const e of p.Elements) {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Croquizador</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://www.googleapis.com; worker-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#194e77">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -18,8 +18,9 @@
 </head>
 <body>
 <header>
-  <img src="icons/icon-192.png" alt="">
+  <button class="glass" id="catalog" aria-label="Catálogo"><svg viewBox="0 0 24 24"><path d="M6.5 3.5H18.5V20.5H6.5A2 2 0 0 1 4.5 18.5V5.5A2 2 0 0 1 6.5 3.5ZM4.5 18A2 2 0 0 1 6.5 16.5H18.5M9 7.5H14.5"/></svg></button>
   <div class="who"><h1 id="code"></h1><p id="sub"></p></div>
+  <button id="save" disabled>Guardar</button>
   <button class="glass" id="more" aria-label="Más opciones"><svg viewBox="0 0 24 24"><circle cx="12" cy="5.5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18.5" r="1.6"/></svg></button>
 </header>
 <nav>
@@ -33,13 +34,14 @@
   <section class="card"><div class="head"><h2>Vista lateral</h2><span>Toca para editar</span></div><div class="view" id="side"></div></section>
 </main>
 <footer>
-  <div class="bar"><div><h2>Perfil axial</h2></div><button class="pill" id="addbody">＋ Cuerpo</button><button class="pill" id="addcrown">＋ Corona</button></div>
+  <div class="bar"><div><h2>Perfil axial</h2><small>Mantén pulsado para mover</small></div><button class="pill" id="addbody">＋ Cuerpo</button><button class="pill" id="addcrown">＋ Corona</button></div>
   <div id="strip"></div>
 </footer>
 <div id="shade"></div>
 <section id="sheet" role="dialog" aria-label="Medidas" inert></section>
 <div id="menu" hidden></div>
 <section id="full" role="dialog" aria-modal="true" inert><div class="top"><h2 id="fulltitle"></h2><button class="btn main" id="share" hidden>Compartir</button><button class="btn" id="closefull">Cerrar</button></div><div id="fullbody"></div></section>
+<div id="askbox" inert><div id="ask" role="alertdialog" aria-modal="true"><h2></h2><p></p><div class="row"></div></div></div>
 <noscript>Esta aplicación necesita JavaScript.</noscript>
 <script type="module" src="js/app.js"></script>
 </body>
