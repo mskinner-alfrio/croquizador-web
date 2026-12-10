@@ -1,0 +1,18 @@
+Croquizador de Ejes y Piñones — versión web de prueba
+Creado por Kolopenco.
+
+Se entrega sin garantía. Comprueba siempre las medidas antes de fabricar.
+
+Motor 3D incluido, sin modificar, en la carpeta cad/vendor:
+- Replicad 1.2.0, Steve Genoud y contribuidores: licencia MIT (Replicad-MIT.txt).
+- replicad-opencascadejs 1.1.0: LGPL 2.1 (OpenCascadeJS-LGPL-2.1.txt).
+- Open CASCADE Technology 8.0.1: LGPL 2.1 con excepción OCCT (OCCT-Exception.txt).
+- FreeType: FreeType Project License (FreeType-FTL.txt).
+- RapidJSON: MIT (RapidJSON-MIT.txt).
+
+El motor es un componente separado y se puede sustituir.
+Los textos completos están en la carpeta licencias.
+
+Código fuente del motor:
+- https://github.com/sgenoud/replicad
+- https://github.com/Open-Cascade-SAS/OCCT
