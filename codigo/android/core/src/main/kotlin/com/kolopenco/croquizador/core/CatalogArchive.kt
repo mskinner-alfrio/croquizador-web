@@ -35,7 +35,7 @@ object CatalogArchive {
         val bytes=JsonIO.bytes(catalog);require(bytes.size<=MAX_JSON && total+bytes.size<=MAX_PACKAGE)
         val counters=catalog.getAsJsonObject("ReservedNumbers").deepCopy()
         counters.addProperty("P",maxOf(counters.number("P").toInt(),catalog.number("LastSprocketNumber").toInt()));counters.addProperty("E",maxOf(counters.number("E").toInt(),catalog.number("LastShaftNumber").toInt()))
-        val manifest=PartModel.obj("Format" to "CEP-CATALOG","Version" to 1,"DocumentSchemaVersion" to 7,"Units" to "mm","Origin" to "Android","ExportedUtc" to Instant.now().toString(),"ApplicationVersion" to "Android 0.8.3","CatalogSha256" to JsonIO.sha(bytes),"ReservedNumbers" to counters,"Photos" to photos)
+        val manifest=PartModel.obj("Format" to "CEP-CATALOG","Version" to 1,"DocumentSchemaVersion" to 7,"Units" to "mm","Origin" to "Android","ExportedUtc" to Instant.now().toString(),"ApplicationVersion" to "Android 0.8.4","CatalogSha256" to JsonIO.sha(bytes),"ReservedNumbers" to counters,"Photos" to photos)
         val temp=File(destination.parentFile,destination.name+".tmp-${PartModel.id()}")
         try {
             ZipOutputStream(temp.outputStream()).use { zip->

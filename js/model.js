@@ -1,11 +1,12 @@
 // Pieza paramétrica, con el mismo formato (esquema 7) que Windows y Android. Milímetros, eje X de izquierda a derecha.
 import { validate as machining } from './machining.js';
-export const VERSION = '0.7';
+export const VERSION = '0.8';
 export const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.3,2],['05B-3',8,5,13.9,3],['06B-1',9.525,6.35,5.3,1],['06B-2',9.525,6.35,15.4,2],['06B-3',9.525,6.35,25.5,3],
   ['08B-1',12.7,8.51,7.2,1],['08B-2',12.7,8.51,21,2],['08B-3',12.7,8.51,34.8,3],['10B-1',15.875,10.16,9.2,1],['10B-2',15.875,10.16,25.6,2],['10B-3',15.875,10.16,42.2,3],
-  ['12B-1',19.05,12.07,11.1,1],['16B-1',25.4,15.88,16.2,1],['20B-1',31.75,19.05,18.5,1]]
+  ['12B-1',19.05,12.07,11.1,1],['12B-2',19.05,12.07,30.3,2],['12B-3',19.05,12.07,49.8,3],['16B-1',25.4,15.88,16.2,1],['16B-2',25.4,15.88,47.7,2],['16B-3',25.4,15.88,79.6,3],
+  ['20B-1',31.75,19.05,18.5,1],['20B-2',31.75,19.05,54.6,2],['20B-3',31.75,19.05,91,3]]
   .map(([code, pitch, roller, width, rows]) => ({ code, pitch, roller, width, rows }));
 
 export const body = (d = 40, l = 20) => ({ Id: id(), Type: 'body', Family: 'chain', Label: 'Cuerpo', Section: 'round', Diameter: d, Length: l, AxialBoreDiameter: 0, FlatEnabled: false, ExternalThread: false });
