@@ -61,7 +61,7 @@ export function render() {
 }
 /** Lo que cambia mientras se escribe, sin tocar los campos. */
 function hint() {
-  const p = part(), e = current(), c = $('#calc'), out = M.outer(e); $('#sheet .who2 h2').textContent = label(e); if (c) c.textContent = `Ø exterior ${Number.isFinite(out) ? M.fmt(out) : '—'} mm.`;
+  const p = part(), e = current(), c = $('#calc'), out = M.outer(e); $('#sheet .who2 h2').textContent = label(e); if (c) c.textContent = `Ø exterior ${Number.isFinite(out) ? M.fmt(out) : '—'} mm. ${M.oldWidth(e)}`;
   for (const f of document.querySelectorAll('#sheet [data-fit]')) { const [list, i] = f.dataset.fit.split(':'), bad = X.itemError(p, list, Number(i)); f.textContent = bad || 'Cabe en la pieza'; f.classList.toggle('no', !!bad); }
   $('#sheeterr').textContent = H.error() || '';
 }

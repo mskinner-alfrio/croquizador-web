@@ -170,7 +170,7 @@ $('#more').onclick = $('#homemore').onclick = $('#setmore').onclick = openMenu;
 document.addEventListener('click', ev => { if (!menu.contains(ev.target)) menu.hidden = true; });
 const DO = {
   parts: GO.parts,
-  sprocket: () => fresh('sprocket'), shaft: () => fresh('shaft'), set: newSet, setcopy: () => sets.duplicate(), setdel: () => sets.erase(), copy: async () => { if (await leave()) try { show(await store.duplicate(part)); await docsChanged(); drive.changed(); } catch (e) { say('No se ha duplicado', e.message); } }, del: erase,
+  sprocket: () => fresh('sprocket'), shaft: () => fresh('shaft'), set: newSet, setcopy: () => sets.duplicate(), setdel: () => sets.erase(), copy: async () => { if (await leave()) try { show(await store.duplicate(JSON.parse(baseline))); await docsChanged(); drive.changed(); } catch (e) { say('No se ha duplicado', e.message); } }, del: erase,
   async mirror() { if (fault()) { say('Revisa la pieza', fault()); return; } part = X.mirror(part); refresh(); },
   async code() {
     if (fault()) { say('Revisa la pieza', fault()); return; } let text; try { text = await encode(part); } catch (e) { say('No hay código', e.message); return; }

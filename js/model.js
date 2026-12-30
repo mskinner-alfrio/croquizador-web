@@ -1,9 +1,9 @@
 // Pieza paramétrica, con el mismo formato (esquema 7) que Windows y Android. Milímetros, eje X de izquierda a derecha.
 import { validate as machining } from './machining.js';
-export const VERSION = '0.6';
+export const VERSION = '0.7';
 export const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.7,2],['05B-3',8,5,14.6,3],['06B-1',9.525,6.35,5.3,1],['06B-2',9.525,6.35,15.4,2],['06B-3',9.525,6.35,25.5,3],
+export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.3,2],['05B-3',8,5,13.9,3],['06B-1',9.525,6.35,5.3,1],['06B-2',9.525,6.35,15.4,2],['06B-3',9.525,6.35,25.5,3],
   ['08B-1',12.7,8.51,7.2,1],['08B-2',12.7,8.51,21,2],['08B-3',12.7,8.51,34.8,3],['10B-1',15.875,10.16,9.2,1],['10B-2',15.875,10.16,25.6,2],['10B-3',15.875,10.16,42.2,3],
   ['12B-1',19.05,12.07,11.1,1],['16B-1',25.4,15.88,16.2,1],['20B-1',31.75,19.05,18.5,1]]
   .map(([code, pitch, roller, width, rows]) => ({ code, pitch, roller, width, rows }));
@@ -44,6 +44,10 @@ export const starts = p => { let at = 0; return p.Elements.map(e => { const from
 /** Una pieza con elementos de una versión futura se puede ver, pero no tocar. */
 export const editable = p => p.Elements.every(e => e.Type === 'body' || e.Type === 'crown' && ['chain', 'gear', 'mesh'].includes(e.Family));
 
+/** La esquina del chavetero interior sale del material seguro (en una corona, el fondo del diente). Igual que en Windows. */
+export const keyOut = (p, e, hole, limit) => !isCrown(e) && e.Section === 'square' ? hole / 2 + p.KeyDepth >= e.Diameter / 2 : Math.hypot(p.KeyWidth / 2, hole / 2 + p.KeyDepth) >= limit;
+/** Hasta la 0.6 la tabla daba 8,7 y 14,6 mm para la 05B doble y triple. La pieza guardada no se cambia sola: se avisa. */
+export const oldWidth = e => isCrown(e) && e.Family === 'chain' && { '05B-2': 8.7, '05B-3': 14.6 }[e.ChainCode] === e.Width ? `Este ancho venía de una tabla equivocada. Para ${e.ChainCode} pon ${e.ChainCode === '05B-2' ? '8,3' : '13,9'} mm.` : '';
 export function validate(p) {
   const shaft = isShaft(p); if (!editable(p)) return 'Geometría de una versión posterior: solo se puede ver.';
   if (!(p.Bore >= 0)) return 'Revisa el diámetro del agujero.';
@@ -64,7 +68,7 @@ export function validate(p) {
   if (p.Keyway && !shaft) {
     if (!(p.Bore > 0)) return 'El chavetero necesita un agujero.';
     if (!(p.KeyWidth > 0 && p.KeyWidth < p.Bore && p.KeyDepth > 0)) return 'Revisa el ancho y la profundidad del chavetero.';
-    if (p.Elements.some(e => p.Bore / 2 + p.KeyDepth >= outer(e) / 2)) return 'El chavetero se sale del material. Reduce su profundidad.';
+    if (p.Elements.some(e => keyOut(p, e, p.Bore, root(e)))) return 'El chavetero se sale del material. Reduce su profundidad.';
   }
   const bad = machining(p); return bad && (/[.]$/.test(bad) ? bad : bad + '.');
 }

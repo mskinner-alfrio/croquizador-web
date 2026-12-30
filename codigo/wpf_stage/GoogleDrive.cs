@@ -113,12 +113,8 @@ public sealed class GoogleDriveAccount
         }
     }
 
-    /// <summary>Cierra la sesión: revoca el permiso en Google (si hay conexión) y borra la sesión y el registro locales. El catálogo no se toca.</summary>
-    public async Task SignOutAsync()
-    {
-        try{using var r=await Http.PostAsync("https://oauth2.googleapis.com/revoke",new FormUrlEncodedContent(new Dictionary<string,string>{["token"]=refreshToken!}));}catch(HttpRequestException){}catch(TaskCanceledException){}
-        Forget();
-    }
+    /// <summary>Cierra la sesión: borra la sesión y el registro de este PC. No retira el permiso en Google, porque es de toda la
+    /// aplicación y podría desconectar también el móvil, la web y otros PC. El catálogo no se toca.</summary>
     public static void Forget(){foreach(var f in new[]{SessionFile,StateFile})if(File.Exists(f))File.Delete(f);}
 
     async Task<string> AccessToken(CancellationToken ct)
@@ -172,7 +168,7 @@ public sealed class GoogleDriveRemote(GoogleDriveAccount account):IDriveRemote
     {
         if(folderId is not null)return folderId;
         string q=$"mimeType='application/vnd.google-apps.folder' and trashed=false and appProperties has {{ key='croquizador' and value='{GoogleDriveAccount.FolderTag}' }}";
-        var found=await account.GetJson($"{Api}?q={Uri.EscapeDataString(q)}&fields=files(id)&spaces=drive",ct);
+        var found=await account.GetJson($"{Api}?q={Uri.EscapeDataString(q)}&orderBy=createdTime&fields=files(id)&spaces=drive",ct);
         if(found["files"]?.AsArray().FirstOrDefault()?["id"]?.GetValue<string>() is string id)return folderId=id;
         var meta=new JsonObject{["name"]=GoogleDriveAccount.FolderName,["mimeType"]="application/vnd.google-apps.folder",["appProperties"]=new JsonObject{["croquizador"]=GoogleDriveAccount.FolderTag}};
         using var r=await account.Send(()=>new HttpRequestMessage(HttpMethod.Post,$"{Api}?fields=id"){Content=new StringContent(meta.ToJsonString(),Encoding.UTF8,"application/json")},ct);
@@ -232,10 +228,12 @@ public sealed class DriveSyncService
     void SetStatus(string text){Status=text;StatusChanged?.Invoke();}
 
     public void Attach(GoogleDriveAccount account){Account=account;SetStatus($"Google Drive · {account.Email}");}
-    public async Task DisconnectAsync(){if(Account is not null)await Account.SignOutAsync();else GoogleDriveAccount.Forget();Account=null;SetStatus("Google Drive · sin conectar");}
+    /// <summary>Archivos de Drive que esta versión no entiende: se dejan como están, pero hay que decirlo.</summary>
+    public IReadOnlyList<string> Unreadable { get; private set; }=[];
+    public void Disconnect(){GoogleDriveAccount.Forget();Account=null;Unreadable=[];SetStatus("Google Drive · sin conectar");}
 
     /// <summary>Sincroniza si hay sesión. Devuelve null si no hay sesión o ya había otra en curso.</summary>
-    public async Task<SyncReport?> SyncAsync(CatalogStore store,PhotoStorage photos,AssemblyStore? assemblies=null,CancellationToken ct=default)
+    public async Task<SyncReport?> SyncAsync(CatalogStore store,PhotoStorage photos,AssemblyStore? assemblies=null,Func<IReadOnlySet<string>>? open=null,CancellationToken ct=default)
     {
         if(Account is null||!await gate.WaitAsync(0,ct))return null;
         try
@@ -244,8 +242,11 @@ public sealed class DriveSyncService
             var account=Account;var state=SyncState.Load(GoogleDriveAccount.StateFile);
             if(!string.Equals(state.Account,account.Email,StringComparison.OrdinalIgnoreCase)){state=new(){Account=account.Email};}
             if(state.LastSyncUtc is null)await Task.Run(store.SaveRestorePoint,ct);// copia antes de la primera mezcla con Drive
-            var report=await Task.Run(()=>CatalogSync.RunAsync(store,photos,new GoogleDriveRemote(account),state,ct,assemblies),ct);
-            state.Save(GoogleDriveAccount.StateFile);
+            SyncReport report;
+            // Aunque se corte a medias, lo ya enviado queda anotado: si no, la próxima vez parecería un cambio de otro dispositivo.
+            try{report=await Task.Run(()=>CatalogSync.RunAsync(store,photos,new GoogleDriveRemote(account),state,ct,assemblies,open),ct);}
+            finally{if(ReferenceEquals(Account,account))state.Save(GoogleDriveAccount.StateFile);}
+            Unreadable=report.Unreadable.ToList();
             SetStatus($"Google Drive · sincronizado {DateTime.Now:HH:mm} ({report.Summary()})");return report;
         }
         catch(GoogleDriveException ex)when(ex.SessionLost){Account=null;GoogleDriveAccount.Forget();SetStatus("Google Drive · sesión caducada, vuelve a conectar");return null;}

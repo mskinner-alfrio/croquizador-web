@@ -28,14 +28,16 @@ object PartModel {
     }
     fun bore(p: JsonObject,e: JsonObject) = if(p.text("DocumentType")=="shaft" && !p.flag("ShaftSingleBore",true)) e.number("AxialBoreDiameter") else p.number("Bore")
     fun title(e: JsonObject) = if(e.text("Type")=="crown") {
-        (if(e.text("Family")=="gear") "M${fmt(e.number("Module"))}" else e.text("ChainCode"))+" · Z${e.number("Teeth").toInt()} · ${fmt(length(e))} mm"
+        (when(e.text("Family")){"gear"->"M${fmt(e.number("Module"))}";"mesh"->"Banda";else->e.text("ChainCode")})+" · Z${e.number("Teeth").toInt()} · ${fmt(length(e))} mm"
     } else (if(e.text("Section")=="square") "□" else "Ø")+fmt(e.number("Diameter"))+" × "+fmt(length(e))+" mm"
     fun fmt(n: Double) = if(n == floor(n)) n.toLong().toString() else "%.3f".format(java.util.Locale.ROOT,n).trimEnd('0').trimEnd('.')
     data class Chain(val code:String,val pitch:Double,val roller:Double,val width:Double,val rows:Int)
-    val chains=listOf(Chain("05B-1",8.0,5.0,2.8,1),Chain("05B-2",8.0,5.0,8.7,2),Chain("05B-3",8.0,5.0,14.6,3),Chain("06B-1",9.525,6.35,5.3,1),Chain("06B-2",9.525,6.35,15.4,2),Chain("06B-3",9.525,6.35,25.5,3),Chain("08B-1",12.7,8.51,7.2,1),Chain("08B-2",12.7,8.51,21.0,2),Chain("08B-3",12.7,8.51,34.8,3),Chain("10B-1",15.875,10.16,9.2,1),Chain("10B-2",15.875,10.16,25.6,2),Chain("10B-3",15.875,10.16,42.2,3),Chain("12B-1",19.05,12.07,11.1,1),Chain("16B-1",25.4,15.88,16.2,1),Chain("20B-1",31.75,19.05,18.5,1))
+    val chains=listOf(Chain("05B-1",8.0,5.0,2.8,1),Chain("05B-2",8.0,5.0,8.3,2),Chain("05B-3",8.0,5.0,13.9,3),Chain("06B-1",9.525,6.35,5.3,1),Chain("06B-2",9.525,6.35,15.4,2),Chain("06B-3",9.525,6.35,25.5,3),Chain("08B-1",12.7,8.51,7.2,1),Chain("08B-2",12.7,8.51,21.0,2),Chain("08B-3",12.7,8.51,34.8,3),Chain("10B-1",15.875,10.16,9.2,1),Chain("10B-2",15.875,10.16,25.6,2),Chain("10B-3",15.875,10.16,42.2,3),Chain("12B-1",19.05,12.07,11.1,1),Chain("16B-1",25.4,15.88,16.2,1),Chain("20B-1",31.75,19.05,18.5,1))
     fun applyChain(e: JsonObject,c: Chain) { e.addProperty("ChainCode",c.code);e.addProperty("Pitch",c.pitch);e.addProperty("RollerDiameter",c.roller);e.addProperty("Width",c.width);e.addProperty("Rows",c.rows);e.addProperty("OuterDiameter",0) }
     data class Mesh(val pitch:Double,val wire:Double,val outside:Double,val teeth:Int,val primitive:Double,val shaft:String){val title get()="${fmt(pitch)} × ${fmt(wire)} · Z$teeth · Ø${fmt(outside)} · $shaft"}
     val meshes=listOf(Mesh(4.24,.89,31.75,20,27.43,"1/2\""),Mesh(4.24,.89,50.8,34,46.99,"3/4\""),Mesh(4.24,1.27,50.8,34,46.99,"1\""),Mesh(5.64,.89,50.8,25,45.72,"3/4\""),Mesh(5.64,.89,76.2,39,71.12,"3/4\""),Mesh(5.64,1.27,76.2,39,71.12,"1\""),Mesh(6.35,1.27,31.75,13,27.43,"1/2\""),Mesh(6.35,1.27,50.8,22,44.96,"3/4\""),Mesh(6.35,1.27,76.2,35,71.12,"3/4\""),Mesh(6.35,1.27,76.2,35,71.12,"1\""),Mesh(7.26,1.27,31.75,12,27.43,"1/2\""),Mesh(7.26,1.27,31.75,12,27.43,"5/8\""),Mesh(7.26,1.27,31.75,12,27.43,"3/4\""),Mesh(7.26,1.27,50.8,20,45.72,"3/4\""),Mesh(7.26,1.57,50.8,20,45.72,"1\""),Mesh(7.26,1.57,76.2,29,68.58,"3/4\""),Mesh(7.26,1.57,76.2,29,68.58,"1\""),Mesh(12.7,1.83,41.4,8,32.51,"3/4\""),Mesh(12.7,1.83,50.8,11,44.96,"3/4\""),Mesh(12.7,1.83,76.2,17,68.58,"3/4\""),Mesh(12.7,2.34,76.2,17,68.58,"1\""),Mesh(12.7,2.34,107.95,24,97.28,"1\""),Mesh(20.32,2.34,76.2,10,65.53,"3/4\""),Mesh(20.32,2.34,107.95,15,99.31,"1\""))
+    /** Hasta la 0.8.2 la tabla daba 8,7 y 14,6 mm para la 05B doble y triple. La pieza guardada no se cambia sola: se avisa. */
+    fun oldWidth(e:JsonObject):String? = if(e.text("Type")!="crown"||e.text("Family")!="chain")null else when(e.text("ChainCode") to e.number("Width")){("05B-2" to 8.7)->"8,3";("05B-3" to 14.6)->"13,9";else->null}?.let{"Este ancho venía de una tabla equivocada. Para ${e.text("ChainCode")} pon $it mm."}
     fun applyMesh(e:JsonObject,index:Int){val m=meshes[index];e.addProperty("MeshIndex",index);e.addProperty("Pitch",m.pitch);e.addProperty("MeshWire",m.wire);e.addProperty("OuterDiameter",m.outside);e.addProperty("Teeth",m.teeth);e.addProperty("MeshPitchDiameter",m.primitive);e.addProperty("MeshShaft",m.shaft);e.addProperty("Rows",1)}
     fun unsupported(p: JsonObject): String? {
         if(p.list("Elements").any{val e=it.asJsonObject;e.text("Type") !in setOf("body","crown")||e.text("Type")=="crown"&&e.text("Family") !in setOf("chain","gear","mesh")})return "Geometría de una versión futura; documento protegido."
@@ -51,7 +53,7 @@ object PartModel {
         }
         if(p.flag("Keyway")&&p.text("DocumentType")!="shaft") {
             require(p.number("Bore")>0 && p.number("KeyWidth")>0 && p.number("KeyWidth")<p.number("Bore") && p.number("KeyDepth")>0) { "Revisa el agujero y el chavetero interior" }
-            require(p.list("Elements").all { p.number("Bore")/2+p.number("KeyDepth")<outer(it.asJsonObject)/2 }) { "El chavetero interior invade el exterior" }
+            require(p.list("Elements").none { Machining.keyOut(p,it.asJsonObject,p.number("Bore"),Machining.root(it.asJsonObject)) }) { "El chavetero interior se sale del material: en una corona no puede llegar al fondo del diente. Reduce su profundidad o el agujero" }
         }
         for(node in p.list("ShaftKeyways")) {
             val k=node.asJsonObject;val e=p.list("Elements").first { it.asJsonObject.text("Id")==k.text("ElementId") }.asJsonObject

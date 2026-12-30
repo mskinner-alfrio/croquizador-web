@@ -80,7 +80,24 @@ public partial class AssemblyEditor : UserControl
     public bool Save(bool notify)
     {
         if(store is null)return false;EndPhotoTool(true);
-        try{Pull();store.Upsert(doc);savedSnapshot=Snapshot();if(notify)AppNoticeWindow.Show(Owner,"Conjunto guardado",$"{doc.Code} · {doc.CatalogName}\n\n{doc.Nodes.Count} elemento{(doc.Nodes.Count==1?"":"s")} en el croquis.");return true;}
+        try
+        {
+            Pull();
+            try{store.Upsert(doc);}
+            catch(StaleDocumentException ex)
+            {
+                // Con Google Drive el código o el propio conjunto pueden haber llegado antes desde otro dispositivo: el trabajo no se pierde.
+                if(!ex.CodeTaken)
+                {
+                    if(AppNoticeWindow.Ask(Owner,"Hay una versión más reciente",$"{doc.Code} se ha guardado después desde otro sitio.\n\nPuedes guardar lo tuyo como una copia, con otro código. No se sustituye nada.","Guardar como copia",null,"Cancelar")!=EditDecision.Save)return false;
+                    doc.DocumentId=Guid.NewGuid().ToString("N");doc.Name=$"{doc.CatalogName} (copia)";
+                }
+                string old=doc.Code;doc.Code=store.NextCode();store.Upsert(doc);
+                binding=true;CodeBox.Text=doc.Code;NameBox.Text=doc.Name;binding=false;
+                AppNoticeWindow.Show(Owner,"Guardado con otro código",$"{old} ya estaba en el catálogo. Este conjunto pasa a ser {doc.Code}.");notify=false;
+            }
+            savedSnapshot=Snapshot();if(notify)AppNoticeWindow.Show(Owner,"Conjunto guardado",$"{doc.Code} · {doc.CatalogName}\n\n{doc.Nodes.Count} elemento{(doc.Nodes.Count==1?"":"s")} en el croquis.");return true;
+        }
         catch(Exception ex){AppNoticeWindow.Show(Owner,"No se pudo guardar el conjunto",ex.Message,true);return false;}
     }
 

@@ -7,7 +7,7 @@ import { sync as run, summary } from './sync.js';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file', FILES = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files';
 const FOLDER = 'Croquizador de Ejes y Piñones', TAG = 'catalogo', KEY = 'croquizador.google';
 export const available = !!GOOGLE_CLIENT;
-let account = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(), timer = 0;
+let account = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })(), timer = 0, late = false;
 export const state = { text: '', syncing: false, pending: !!account.pending, unreadable: [] };
 const keep = () => { account.pending = state.pending; try { localStorage.setItem(KEY, JSON.stringify(account)); } catch { /* navegación privada */ } };
 let listen = () => {}, busy = () => new Set(); export const onChange = (f, open) => { listen = f; busy = open; };
@@ -51,7 +51,7 @@ async function call(url, options = {}) {
 }
 function remote() {
   let folder = null; const json = async (url, o) => (await call(url, o)).json(), file = (f, kind, key) => ({ id: f.id, name: f.name || '', kind, key, md5: f.md5Checksum });
-  const home = async () => folder ||= (await json(`${FILES}?q=${encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and trashed=false and appProperties has { key='croquizador' and value='${TAG}' }`)}&fields=files(id)&spaces=drive`)).files[0]?.id
+  const home = async () => folder ||= (await json(`${FILES}?q=${encodeURIComponent(`mimeType='application/vnd.google-apps.folder' and trashed=false and appProperties has { key='croquizador' and value='${TAG}' }`)}&orderBy=createdTime&fields=files(id)&spaces=drive`)).files[0]?.id
     || (await json(`${FILES}?fields=id`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: FOLDER, mimeType: 'application/vnd.google-apps.folder', appProperties: { croquizador: TAG } }) })).id;
   return {
     async list() {
@@ -72,8 +72,8 @@ function remote() {
 /** Unos segundos después del último cambio, para juntar varios seguidos. */
 export function changed() { if (!account.email) return; state.pending = true; keep(); clearTimeout(timer); if (live()) timer = setTimeout(sync, 3000); listen(); }
 export async function sync() {
-  if (!account.email || state.syncing) { if (state.syncing) state.pending = true; return; } if (!live()) return connect();
-  clearTimeout(timer); state.syncing = true; state.pending = false; state.text = 'sincronizando…'; listen(); const who = account.email; let report = null;
+  if (!account.email || state.syncing) { if (state.syncing) state.pending = late = true; return; } if (!live()) return connect();
+  clearTimeout(timer); state.syncing = true; state.pending = late = false; state.text = 'sincronizando…'; listen(); const who = account.email; let report = null;
   try {
     report = await locked('drive', async () => {
       let s = await get('drive'); if (s?.account !== who) s = { account: who, lastSync: null, pieces: {}, sets: {} }; // otra cuenta: se compara todo de nuevo en vez de suponer borrados
@@ -82,6 +82,6 @@ export async function sync() {
     state.unreadable = [...report.unreadable]; if (report.waiting.size) state.pending = true;
     state.text = `sincronizado ${new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })} · ${summary(report)}`;
   } catch (e) { state.pending = true; state.text = `sin sincronizar: ${e.message}`; }
-  state.syncing = false; keep(); listen(report);
+  state.syncing = false; keep(); listen(report); if (late) { late = false; changed(); } // lo guardado mientras se enviaba sale en otra pasada
 }
 addEventListener('visibilitychange', () => { if (!document.hidden && live() && account.email && state.pending) sync(); });

@@ -230,7 +230,7 @@ public partial class MainWindow : Window
     { public string Display => $"{Pitch:0.#########} × {Wire:0.#########} · Z{Teeth} · Ø{Outer:0.#########} · eje {Shaft}"; }
     static readonly ChainSpec[] Chains =
     [
-        new("05B-1",8,5,2.8,1), new("05B-2",8,5,8.7,2), new("05B-3",8,5,14.6,3),
+        new("05B-1",8,5,2.8,1), new("05B-2",8,5,8.3,2), new("05B-3",8,5,13.9,3),
         new("06B-1",9.525,6.35,5.3,1), new("06B-2",9.525,6.35,15.4,2), new("06B-3",9.525,6.35,25.5,3),
         new("08B-1",12.7,8.51,7.2,1), new("08B-2",12.7,8.51,21,2), new("08B-3",12.7,8.51,34.8,3),
         new("10B-1",15.875,10.16,9.2,1), new("10B-2",15.875,10.16,25.6,2), new("10B-3",15.875,10.16,42.2,3),
@@ -276,7 +276,23 @@ public partial class MainWindow : Window
     }
     bool PersistCurrent(bool notify)
     {
-        try{EnsureStorage();PullForm();GeometryCode.Validate(current);catalogStore.Upsert(current);editing.Accept(current);ClearDraft();if(notify)AppNoticeWindow.Show(this,"Pieza guardada",$"{current.Code} · {current.NameOrFallback()}\n\nModelo paramétrico guardado en el catálogo local.");return true;}
+        try
+        {
+            EnsureStorage();PullForm();GeometryCode.Validate(current);
+            try{catalogStore.Upsert(current);}
+            catch(StaleDocumentException ex)
+            {
+                // Con Google Drive el código o la propia pieza pueden haber llegado antes desde otro dispositivo: el trabajo no se pierde.
+                if(!ex.CodeTaken)
+                {
+                    if(AppNoticeWindow.Ask(this,"Hay una versión más reciente",$"{current.Code} se ha guardado después desde otro sitio.\n\nPuedes guardar lo tuyo como una copia, con otro código. No se sustituye nada.","Guardar como copia",null,"Cancelar")!=EditDecision.Save)return false;
+                    current.DocumentId=Guid.NewGuid().ToString("N");current.Name=$"{current.NameOrFallback()} (copia)";
+                }
+                string old=current.Code;current.Code=catalogStore.NextCode(current.DocumentType);current.UpdatedUtc=DateTime.UtcNow;catalogStore.Upsert(current);BindForm();
+                AppNoticeWindow.Show(this,"Guardada con otro código",$"{old} ya estaba en el catálogo. Esta pieza pasa a ser {current.Code}.");notify=false;
+            }
+            editing.Accept(current);ClearDraft();if(notify)AppNoticeWindow.Show(this,"Pieza guardada",$"{current.Code} · {current.NameOrFallback()}\n\nModelo paramétrico guardado en el catálogo local.");return true;
+        }
         catch(Exception ex){AppNoticeWindow.Show(this,"Error de guardado",ex.Message,true);return false;}
     }
     void Mirror_Click(object sender,RoutedEventArgs e){PullForm();var selected=AxialList.SelectedItem;DocumentEditing.Mirror(current);BindForm();AxialList.SelectedItem=selected;}
@@ -393,6 +409,8 @@ public partial class MainWindow : Window
             if (item.Family == "gear") { target.Children.Add(Label("Módulo")); AddNumberBox(item.Module, v => item.Module = v); target.Children.Add(InfoTag($"CALCULADO   Ø primitivo {item.Module * item.Teeth:0.#########} · Ø exterior {item.Module * (item.Teeth + 2):0.#########}")); }
             if (item.Family != "mesh") { target.Children.Add(Label("Ø exterior medido (opcional)")); var outer = Box(item.OuterDiameter > 0 ? item.OuterDiameter.ToString("0.#########") : ""); outer.TextChanged += (_, _) => { item.OuterDiameter = string.IsNullOrWhiteSpace(outer.Text)?0:ReadNumber(outer); RefreshAll(); }; target.Children.Add(outer); }
             target.Children.Add(Label("Ancho de corona (mm)")); AddNumberBox(item.Width, v => item.Width = v);
+            // Hasta la 1.8.37 la tabla daba 8,7 y 14,6 mm: con esas filas la cadena puede no entrar. La pieza guardada no se cambia sola.
+            if(item.Family=="chain"&&(item.ChainCode=="05B-2"&&item.Width==8.7||item.ChainCode=="05B-3"&&item.Width==14.6))target.Children.Add(new TextBlock{Text=$"Este ancho venía de una tabla equivocada. Para {item.ChainCode} pon {(item.Rows==2?"8,3":"13,9")} mm.",TextWrapping=TextWrapping.Wrap,Foreground=Brushes.Firebrick,Margin=new Thickness(0,0,0,9)});
         }
         else
         {

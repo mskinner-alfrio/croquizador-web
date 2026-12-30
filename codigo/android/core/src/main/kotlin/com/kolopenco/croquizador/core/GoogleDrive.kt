@@ -23,7 +23,7 @@ class GoogleDrive(private val token:(Boolean)->String,private val host:String="h
     private fun folder():String {
         folderId?.let{return it}
         val q="mimeType='application/vnd.google-apps.folder' and trashed=false and appProperties has { key='croquizador' and value='$TAG' }"
-        val found=json("GET","$files?q=${enc(q)}&fields=files(id)&spaces=drive").list("files").firstOrNull()?.asJsonObject?.text("id")
+        val found=json("GET","$files?q=${enc(q)}&orderBy=createdTime&fields=files(id)&spaces=drive").list("files").firstOrNull()?.asJsonObject?.text("id")
         val id=found?:json("POST","$files?fields=id",JsonIO.bytes(PartModel.obj("name" to FOLDER,"mimeType" to "application/vnd.google-apps.folder","appProperties" to mapOf("croquizador" to TAG))),"application/json; charset=utf-8").text("id")
         folderId=id;return id
     }

@@ -158,8 +158,8 @@ public sealed class AssemblyStore
         using var lease=Acquire();
         var all=Load();
         var stored=all.FirstOrDefault(x=>x.DocumentId==a.DocumentId);
-        if(stored is not null&&stored.UpdatedUtc>a.UpdatedUtc)throw new InvalidDataException("Este conjunto se ha guardado después desde otra ventana. Ábrelo de nuevo desde el catálogo; no se ha sobrescrito.");
-        if(all.Any(x=>x.DocumentId!=a.DocumentId&&x.Code.Equals(a.Code,StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException($"Ya existe otro conjunto con el código {a.Code}.");
+        if(stored is not null&&stored.UpdatedUtc>a.UpdatedUtc)throw new StaleDocumentException(false,"Este conjunto se ha guardado después desde otra ventana. Ábrelo de nuevo desde el catálogo; no se ha sobrescrito.");
+        if(all.Any(x=>x.DocumentId!=a.DocumentId&&x.Code.Equals(a.Code,StringComparison.OrdinalIgnoreCase)))throw new StaleDocumentException(true,$"Ya existe otro conjunto con el código {a.Code}.");
         var copy=Clone(a);copy.UpdatedUtc=DateTime.UtcNow;
         all.RemoveAll(x=>x.DocumentId==a.DocumentId);all.Add(copy);Save(all);
         a.UpdatedUtc=copy.UpdatedUtc;return copy;

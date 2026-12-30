@@ -50,7 +50,7 @@ class DriveLink(private val vm:AppState) {
     private val stateFile=File(vm.repository.folder,"google-drive-sincronizacion.json")
     // Vive más que la pantalla: al salir de la aplicación termina lo que estaba enviando.
     private val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main)
-    private var timer:Job?=null;private var pending=false;private var lastTry=0L
+    private var timer:Job?=null;private var pending=false;private var late=false;private var lastTry=0L
     @Volatile private var access:String?=null
 
     var email by mutableStateOf(settings.getString("email","")?:"");private set
@@ -108,8 +108,8 @@ class DriveLink(private val vm:AppState) {
     fun editorClosed(){if(connected&&pending)sync()}
 
     fun sync() {
-        if(!connected)return;if(syncing){pending=true;return}
-        timer?.cancel();pending=false;syncing=true;status="sincronizando…";lastTry=System.currentTimeMillis();val account=email
+        if(!connected)return;if(syncing){pending=true;late=true;return}
+        timer?.cancel();pending=false;late=false;syncing=true;status="sincronizando…";lastTry=System.currentTimeMillis();val account=email
         scope.launch {
             try {
                 val report=withContext(Dispatchers.IO){synchronized(GATE){
@@ -126,7 +126,7 @@ class DriveLink(private val vm:AppState) {
             } catch(e:CancellationException){throw e} catch(e:Exception) {
                 val lost=(e as? DriveException)?.sessionLost==true;if(lost&&email==account){sessionLost=true;settings.edit().putBoolean("lost",true).apply()}
                 pending=true;status=if(e is DriveException)"sin sincronizar (${e.message})" else "error (${e.message})"
-            } finally{syncing=false}
+            } finally{syncing=false;if(late&&connected){late=false;changed()}} // lo guardado mientras se enviaba sale en otra pasada
         }
     }
     val restorePoint get()=vm.repository.restorePoint()

@@ -29,7 +29,7 @@ public sealed class DriveWindow : StyledDialog
         if(!drive.Available){status.Text="Esta versión no tiene configurado el acceso a Google Drive.";Add("Cerrar",true,Close);return;}
         if(signIn is not null){status.Text="Se ha abierto el navegador. Inicia sesión con la cuenta de Google que quieras usar y acepta el permiso. Esta ventana se actualizará sola.";Add("Cancelar",false,()=>signIn?.Cancel());return;}
         if(!drive.Connected){status.Text=drive.Status.Contains("caducada")?"La sesión anterior ha caducado. Puedes volver a conectar cuando quieras.":"Sin conectar.";Add("Cerrar",false,Close);Add("Conectar con Google…",true,Connect);return;}
-        status.Text=$"Conectado como {drive.Account!.Email}\n{drive.Status.Replace("Google Drive · ","Estado: ")}";
+        status.Text=$"Conectado como {drive.Account!.Email}\n{drive.Status.Replace("Google Drive · ","Estado: ")}"+(drive.Unreadable.Count==0?"":$"\nSin poder leer: {string.Join(", ",drive.Unreadable)}. Siguen intactos en Drive.");
         Add("Desconectar",false,Disconnect);Add("Cerrar",false,Close);Add("Sincronizar ahora",true,()=>_=syncNow());
     }
 
@@ -46,9 +46,9 @@ public sealed class DriveWindow : StyledDialog
         catch(OperationCanceledException){signIn=null;Render();}
         catch(Exception ex){signIn=null;Render();AppNoticeWindow.Show(this,"No se ha conectado",ex.Message+"\n\nLa app sigue funcionando en local.",true);}
     }
-    async void Disconnect()
+    void Disconnect()
     {
-        if(AppNoticeWindow.Ask(this,"Desconectar Google Drive",$"¿Desconectar {drive.Account?.Email}?\n\nTu catálogo local no se toca y lo que ya está en Drive se queda allí. Simplemente se deja de sincronizar.","Desconectar",null)!=EditDecision.Save)return;
-        await drive.DisconnectAsync();Render();
+        if(AppNoticeWindow.Ask(this,"Desconectar Google Drive",$"¿Desconectar {drive.Account?.Email}?\n\nTu catálogo local no se toca y lo que ya está en Drive se queda allí. Este PC deja de sincronizar; tus otros dispositivos siguen conectados.","Desconectar",null)!=EditDecision.Save)return;
+        drive.Disconnect();Render();
     }
 }

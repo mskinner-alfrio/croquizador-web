@@ -1,6 +1,6 @@
 // Mecanizados: las mismas reglas que Windows y Android (Machining.kt y MetricThreads.kt). Milímetros y grados; 0° arriba.
 // El motor exacto comprueba después el sólido por su cuenta.
-import { isCrown, length, total, outer, root, bore, fmt, starts } from './model.js';
+import { isCrown, length, total, outer, root, bore, fmt, starts, keyOut } from './model.js';
 
 export const RADIAL = 'Lateral (radial)', LISTS = ['SetScrews', 'ExtraHoles', 'Recesses', 'ShaftKeyways', 'Edges', 'Grooves'];
 const rad = a => a * Math.PI / 180, turn = (a, b) => Math.abs(a - b - 360 * Math.round((a - b) / 360));
@@ -123,7 +123,7 @@ export function validate(p) {
     }
     if (p.ShaftInternalKeyway) {
       const with_ = p.Elements.filter(e => bore(p, e) > 0); need(with_.length, 'El chavetero interior necesita un agujero');
-      for (const e of with_) { const b = bore(p, e); need(p.KeyWidth > 0 && p.KeyWidth < b && p.KeyDepth > 0 && b / 2 + p.KeyDepth < reach(e, 0), 'El chavetero interior no tiene pared suficiente'); }
+      for (const e of with_) { const b = bore(p, e); need(p.KeyWidth > 0 && p.KeyWidth < b && p.KeyDepth > 0 && !keyOut(p, e, b, reach(e, 0)), 'El chavetero interior no tiene pared suficiente'); }
     }
     for (const list of LISTS) for (let i = 0; i < (p[list] || []).length; i++) { const bad = itemError(p, list, i); need(!bad, `${names[list]} ${i + 1}: ${bad}`); }
     return null;

@@ -20,6 +20,9 @@ public sealed class CatalogEnvelope
     public List<SprocketAssembly>? Assemblies { get; set; }
 }
 
+/// <summary>No se guarda porque en el catálogo hay algo más nuevo (o, con <paramref name="codeTaken"/>, otra pieza con ese código).</summary>
+public sealed class StaleDocumentException(bool codeTaken,string message):Exception(message){public bool CodeTaken=>codeTaken;}
+
 public sealed class CatalogStore
 {
     readonly string path;
@@ -115,7 +118,7 @@ public sealed class CatalogStore
         var stored=documents.FirstOrDefault(x=>string.Equals(x.Code,document.Code,StringComparison.OrdinalIgnoreCase));
         if(documents.Any(x=>CatalogTransfer.Identity(x.DocumentId)==CatalogTransfer.Identity(document.DocumentId)&&!x.Code.Equals(document.Code,StringComparison.OrdinalIgnoreCase)))throw new InvalidDataException("La misma pieza ya existe con otro código. Usa Duplicar para crear una copia con identidad y código nuevos.");
         if(stored is not null && (stored.DocumentId!=document.DocumentId || stored.UpdatedUtc>document.UpdatedUtc))
-            throw new InvalidDataException("Esta pieza ya existe o se ha guardado una versión más reciente. Ábrela de nuevo desde el catálogo; no se ha sobrescrito.");
+            throw new StaleDocumentException(stored.DocumentId!=document.DocumentId,"Esta pieza ya existe o se ha guardado una versión más reciente. Ábrela de nuevo desde el catálogo; no se ha sobrescrito.");
         var copy=Clone(document);copy.SchemaVersion=7;copy.UpdatedUtc=DateTime.UtcNow;
         documents.RemoveAll(x=>string.Equals(x.Code,document.Code,StringComparison.OrdinalIgnoreCase));
         documents.Add(copy);Save(documents);
