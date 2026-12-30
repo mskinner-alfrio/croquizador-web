@@ -12,7 +12,7 @@ public static class CrownLegend
         {
             if(e.Type=="crown")
             {
-                string description=e.Family=="gear"?$"Engranaje M{e.Module:0.#########} · Z{e.Teeth}":e.Family=="mesh"?$"Banda metálica {e.Pitch:0.#########} × {e.MeshWire:0.#########} · Z{e.Teeth}":$"Cadena {e.ChainCode} · Z{e.Teeth}";
+                string description=e.Family=="gear"?$"Engranaje M{e.Module:0.#########} · Z{e.Teeth}":e.Family=="mesh"?$"Banda metálica {e.Pitch:0.#########} × {e.MeshWire:0.#########} · Z{e.Teeth}":$"Cadena {e.ChainCode} · Z{e.Teeth}{ChainRows.Describe(e)}";
                 result.Add(new CrownReference($"C{result.Count+1}",e,start,start+e.AxialLength/2,description));
             }
             start+=e.AxialLength;

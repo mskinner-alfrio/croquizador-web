@@ -24,7 +24,7 @@
      const a=TAU*(tooth+u)/z;pts.push([x,Math.sin(a)*rr,Math.cos(a)*rr]);}
     edges.push(through(pts));}
    const wire=r.assembleWire(edges);let s=new r.Sketch(wire,{defaultDirection:[1,0,0]}).extrude(h);edges.forEach(e=>e.delete());
-   const rows=e.Family==='chain'?num(e,'Rows',1):1;if(rows>1){const widths={'05B':2.8,'06B':5.3,'08B':7.2,'10B':9.2,'12B':11.1,'16B':16.2,'20B':18.5};const w=widths[(e.ChainCode||'').split('-')[0]];if(!w||h<=w*rows)throw Error('Anchura insuficiente para las hileras de cadena');const gap=(h-w*rows)/(rows-1);for(let i=0;i<rows-1;i++){let tool=op(cyl(x+w+i*(w+gap),ro+1,gap),cyl(x+w+i*(w+gap)-EPS,root-.4,gap+2*EPS),true,'Herramienta entre hileras');s=op(s,tool,true,'Separación de hileras');}}
+   const rows=e.Family==='chain'?num(e,'Rows',1):1;if(rows>1){const strands={'05B':[5.64,2.8],'06B':[10.24,5.3],'08B':[13.92,7.2],'10B':[16.59,9.2],'12B':[19.46,11.1],'16B':[31.88,16.2],'20B':[36.45,18.5]}[(e.ChainCode||'').split('-')[0]];let w=strands?h-(rows-1)*strands[0]:0;if(strands&&!(w>0&&w<strands[0]))w=strands[1];if(!w||h<=w*rows)throw Error('Anchura insuficiente para las hileras de cadena');const gap=(h-w*rows)/(rows-1),floor=root-.012*(.5/.11)**2*(ro-root)-.02;for(let i=0;i<rows-1;i++){let tool=op(cyl(x+w+i*(w+gap),ro+1,gap),cyl(x+w+i*(w+gap)-EPS,floor,gap+2*EPS),true,'Herramienta entre hileras');s=op(s,tool,true,'Separación de hileras');}}
    return s;
   }
   function build(p){const starts={},es=p.Elements;let s=null,x=0;const operations=[];

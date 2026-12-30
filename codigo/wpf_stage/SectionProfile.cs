@@ -51,7 +51,8 @@ public sealed class SectionProfile
         foreach(var e in part.Elements)
         {
             double r=Outer(e);material=Add(material,new RectangleGeometry(R(at,0,at+e.AxialLength,r)));
-            if(e.Type=="crown"){double root=Root(e)/2;if(root>0&&root<r){var band=R(at,root,at+e.AxialLength,r);TeethBands.Add(band);teeth.Add(new RectangleGeometry(band));ThinLines.Add((map(at,root),map(at+e.AxialLength,root)));}}
+            for(int i=1;i<ChainRows.Count(e);i++){double gap=at+(i-1)*ChainRows.Step(e)+ChainRows.Width(e);material=Cut(material,new RectangleGeometry(R(gap,ChainRows.Floor(e),at+i*ChainRows.Step(e),r+1)));}
+            if(e.Type=="crown"){double root=Root(e)/2;if(root>0&&root<r){for(int i=0;i<ChainRows.Count(e);i++){double x=at+i*ChainRows.Step(e),w=ChainRows.Width(e);var band=R(x,root,x+w,r);TeethBands.Add(band);teeth.Add(new RectangleGeometry(band));ThinLines.Add((map(x,root),map(x+w,root)));}}}
             if(e.Type=="body"&&e.ExternalThread){double root=MachiningGeometry.ThreadRootDiameter(e)/2;ThinLines.Add((map(at,root),map(at+e.AxialLength,root)));}
             at+=e.AxialLength;
         }

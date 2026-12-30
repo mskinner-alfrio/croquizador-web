@@ -1,7 +1,7 @@
 // Plano A4 apaisado de una pieza. Lleva la pieza dentro (document.json) y su código de recuperación, como en Windows y Android.
 import { SvgPen, line, rect, frame, drawView, dimensions, callouts, measure, wrap, dry, TEXT, family } from './draw.js';
 import { PdfPen, build } from './pdf.js';
-import { isCrown, isShaft, outer, length, bore, fmt, sign, VERSION } from './model.js';
+import { isCrown, isShaft, outer, length, bore, fmt, strands, sign, VERSION } from './model.js';
 import { encode } from './code.js';
 import { qr } from './qr.js';
 
@@ -14,7 +14,8 @@ export function head(pen) {
 /** Piezas que se preparan antes de dibujar: el código y su QR. */
 export async function prepare(p) { let code = ''; try { code = await encode(p); } catch { /* demasiado grande: la pieza va igualmente dentro del PDF */ } return { code, grid: code && qr(code) }; }
 
-const rowsOf = p => { let n = 0; return p.Elements.map((e, i) => isCrown(e) ? `C${++n} · ${family(e)} · Z${e.Teeth} · Ø ext. ${fmt(outer(e))} × ${fmt(e.Width)}` : `${isShaft(p) ? `Tramo ${i + 1}` : 'Cuerpo'} · ${sign(e)}${fmt(e.Diameter)} × ${fmt(e.Length)}${isShaft(p) && p.ShaftSingleBore === false && bore(p, e) ? ` · agujero Ø${fmt(bore(p, e))}` : ''}`); };
+const split = e => { const s = strands(e); return s ? ` · ${s.count} filas de ${fmt(+s.width.toFixed(2))} cada ${fmt(+s.step.toFixed(2))}` : ''; };
+const rowsOf = p => { let n = 0; return p.Elements.map((e, i) => isCrown(e) ? `C${++n} · ${family(e)} · Z${e.Teeth} · Ø ext. ${fmt(outer(e))} × ${fmt(e.Width)}${split(e)}` : `${isShaft(p) ? `Tramo ${i + 1}` : 'Cuerpo'} · ${sign(e)}${fmt(e.Diameter)} × ${fmt(e.Length)}${isShaft(p) && p.ShaftSingleBore === false && bore(p, e) ? ` · agujero Ø${fmt(bore(p, e))}` : ''}`); };
 
 /** Devuelve las hojas ya dibujadas. */
 export function compose(Pen, p, views, { code = '', grid = null } = {}) {

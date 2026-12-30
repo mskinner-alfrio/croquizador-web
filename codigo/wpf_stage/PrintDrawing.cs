@@ -46,8 +46,20 @@ public sealed class PrintDrawing
             for(int i=0;i<part.Edges.Count;i++)keys.Add("e"+i);
             for(int i=0;i<part.Elements.Count;i++)if(part.Elements[i].FlatEnabled||part.Elements[i].ExternalThread)keys.Add("s"+i);
             for(int i=0;i<CrownLegend.Items(part).Count;i++)keys.Add("c"+i);
+            for(int i=0;i<RowDimensions(part).Count;i++)keys.Add("r"+i);
         }
         return keys.ToArray();
+    }
+    /// <summary>Coronas dobles y triples: ancho de una fila y distancia entre centros de filas, una vez por corona distinta.</summary>
+    static List<(double From,double To,string Text)> RowDimensions(Part part)
+    {
+        var list=new List<(double,double,string)>();var seen=new HashSet<string>();
+        foreach(var e in part.Elements.Where(e=>ChainRows.Count(e)>1&&seen.Add($"{e.ChainCode} {e.Width}")))
+        {
+            double at=MachiningGeometry.ElementStart(part,e.Id),w=ChainRows.Width(e),step=ChainRows.Step(e);
+            list.Add((at,at+w,$"{w:0.##}"));list.Add((at+w/2,at+w/2+step,$"{step:0.##}"));
+        }
+        return list;
     }
     readonly List<(Point Target,string Text,bool Left)> callouts=[];
     readonly List<(double X,double A,double B)> witnesses=[];
@@ -238,7 +250,9 @@ public sealed class PrintDrawing
     {
         double total=MachiningGeometry.TotalLength(part);var pts=projection.Visible.SelectMany(l=>l).ToArray();
         double topWorld=pts.Min(p=>p[1]),bottomWorld=pts.Max(p=>p[1]),worldHeight=bottomWorld-topWorld;
-        int[] lengths=[],positions=[];double top=0,bottom=0;
+        int[] lengths=[],positions=[],rowLanes=[];double top=0,bottom=0;
+        // Las filas de una corona múltiple se acotan en el corte, donde se ven los huecos.
+        var rowDims=Exterior?[]:RowDimensions(part).Where((_,i)=>Selected("r"+i)).ToList();int rowCount=0;
         // Reparto: exterior = longitudes y lo exterior; corte = lo interior; "side" (detalle) = todo.
         bool InCut(PrintPosition p)=>p.Source is "screw" or "radial-hole" or "recess"||(p.Source=="groove"&&p.Reference.Split('/').Any(r=>r.StartsWith("G")&&int.TryParse(r[1..],out int n)&&n<=part.Grooves.Count&&part.Grooves[n-1].Target=="Interior"));
         var shownPositions=plan.Positions.Where(p=>!Lateral||view=="side"||(Cut?InCut(p):!InCut(p))).ToList();
@@ -252,7 +266,8 @@ public sealed class PrintDrawing
             var lanes=TextLanePlanner.Assign(intervals,3);lengths=Enumerable.Repeat(-1,part.Elements.Count).ToArray();for(int i=0;i<indices.Count;i++)lengths[indices[i]]=lanes[i];
             var pos=shownPositions.Select(p=>{double a=startX+p.From*scale,b=startX+p.To*scale,half=Text(PositionText(p)).Width/2+7;return new LabelInterval(Math.Min(a,(a+b)/2-half),Math.Max(b,(a+b)/2+half));}).ToList();
             positions=TextLanePlanner.Assign(pos,8);
-            top=showLengths?17+Lane*(Math.Max(1,TextLanePlanner.RowCount(lengths))+1)+9:30;
+            rowLanes=TextLanePlanner.Assign(rowDims.Select(d=>{double a=startX+d.From*scale,b=startX+d.To*scale,half=Text(d.Text).Width/2+1;return new LabelInterval(Math.Min(a-14,(a+b)/2-half),Math.Max(b+14,(a+b)/2+half));}).ToList(),3);rowCount=TextLanePlanner.RowCount(rowLanes);
+            top=(showLengths?17+Lane*(Math.Max(1,TextLanePlanner.RowCount(lengths))+1)+9:rowCount>0?26:30)+Lane*rowCount;
             bottom=height-18-Lane*TextLanePlanner.RowCount(positions)-(showCrowns&&CrownLegend.Items(part).Count>0?24:0)-12;
             double next=Math.Min(Math.Min((width-320)/total,(bottom-top)/worldHeight),ScaleLimit??double.MaxValue);
             if(bottom-top<85)throw new PdfLayoutException($"Esta pieza necesita más espacio de acotación que el disponible en una hoja A4 (alto {height:0}, bandas {top:0}/{bottom:0}). No se reducen las letras ni se omiten medidas.");
@@ -267,10 +282,15 @@ public sealed class PrintDrawing
             AnnotationLine(new Point(px,audit.GeometryBounds.Bottom+2),new Point(centers[i],bottom+1),"corona");
             CenterLabel(crowns[i].Code,centers[i],bottom+3,"crown",15);
         }
+        for(int i=0;i<rowDims.Count;i++)
+        {
+            double a=startX+rowDims[i].From*scale,b=startX+rowDims[i].To*scale,y=top-12-Lane*rowLanes[i];
+            Witness(a,audit.GeometryBounds.Top-5,y-4);Witness(b,audit.GeometryBounds.Top-5,y-4);Horizontal(a,b,y,rowDims[i].Text,false,"length");
+        }
         double x=startX;
         for(int i=0;i<part.Elements.Count;i++)
         {
-            var e=part.Elements[i];double end=x+e.AxialLength*scale,y=top-12-Lane*lengths[i];
+            var e=part.Elements[i];double end=x+e.AxialLength*scale,y=top-12-Lane*(rowCount+lengths[i]);
             if(lengths[i]>=0){Witness(x,audit.GeometryBounds.Top-5,y-4);Witness(end,audit.GeometryBounds.Top-5,y-4);
             Horizontal(x,end,y,$"{e.AxialLength:0.#########}",false,"length");}x=end;
         }
@@ -283,7 +303,7 @@ public sealed class PrintDrawing
         // Total como cota auxiliar (entre paréntesis), por fuera de la cadena: no hay cadena cerrada.
         if(showLengths)
         {
-            double totalY=top-12-Lane*Math.Max(1,TextLanePlanner.RowCount(lengths));
+            double totalY=top-12-Lane*(rowCount+Math.Max(1,TextLanePlanner.RowCount(lengths)));
             Witness(startX,audit.GeometryBounds.Top-5,totalY-4);Witness(startX+total*scale,audit.GeometryBounds.Top-5,totalY-4);
             Horizontal(startX,startX+total*scale,totalY,$"({total:0.#########})",false,"total");
         }

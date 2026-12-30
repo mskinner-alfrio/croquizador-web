@@ -1,5 +1,5 @@
 // Dibujo común: las mismas órdenes sirven para la pantalla (SVG) y para el plano (PDF vectorial).
-import { outer, total, length, starts, root, teeth, isCrown, isShaft, bore, keyed, fmt, sign, family } from './model.js';
+import { outer, total, length, starts, root, teeth, isCrown, isShaft, bore, keyed, fmt, strands, sign, family } from './model.js';
 import { RADIAL, inner, reach, sectionHas, nominal, pitch } from './machining.js';
 export const TEXT = '#194e77', DIM = '#4c8fbc', BLACK = '#000000';
 
@@ -151,8 +151,10 @@ export function dimensions(pen, p, view, f, c, k = 1, names = true, notes = 'ful
   const lay = (rows, s, mid) => { const w = measure(s, size) + 7 * k; let n = rows.findIndex(l => l.every(q => mid + w / 2 <= q[0] || mid - w / 2 >= q[1])); if (n < 0) n = rows.push([]) - 1; rows[n].push([mid - w / 2, mid + w / 2]); return n; };
   if (view === 'side') {
     line(pen, X(0) - 10, Y(0), X(total(p)) + 10, Y(0), { ...o, dash: [8, 2, 2, 2] });
-    const lanes = []; for (const { e, from, to } of starts(p)) { const s = fmt(length(e)), a = X(from), b = X(to); hdim(a, b, top - (9 + lay(lanes, s, (a + b) / 2) * 12.5) * k, top, s); }
-    used.up = (9 + lanes.length * 12.5) * k;
+    const near = [], seen = new Set(); // coronas dobles y triples: ancho de una fila y distancia entre centros
+    if (names) for (const { e, from } of starts(p)) { const q = strands(e), id = `${e.ChainCode} ${e.Width}`; if (!q || seen.has(id)) continue; seen.add(id); for (const [m, n] of [[from, q.width], [from + q.width / 2, q.step]]) { const s = fmt(+n.toFixed(2)), a = X(m), b = X(m + n); hdim(a, b, top - (9 + lay(near, s, (a + b) / 2) * 12.5) * k, top, s); } }
+    const lanes = []; for (const { e, from, to } of starts(p)) { const s = fmt(length(e)), a = X(from), b = X(to); hdim(a, b, top - (9 + (near.length + lay(lanes, s, (a + b) / 2)) * 12.5) * k, top, s); }
+    used.up = (9 + (near.length + lanes.length) * 12.5) * k;
     const crowns = starts(p).filter(s => isCrown(s.e)); let drop = 0;
     if (names) { crowns.forEach((s, i) => { const x = (X(s.from) + X(s.to)) / 2; line(pen, x, Y(outer(s.e) / 2) + 2, x, low + 5 * k, o); label(`C${i + 1}`, x, low + 13 * k, 7 * k); }); if (crowns.length) drop = 13 * k; }
     const under = []; for (const q of all) if (q.size !== undefined && (q.where.side || q.where.id) && q.to > q.from) { const s = `${q.tag} · ${fmt(q.size)}`, a = X(q.from), b = X(q.to), n = lay(under, s, (a + b) / 2); hdim(a, b, low + drop + (7 + n * 12.5) * k, low, s, true); } // posiciones dentro de cada tramo

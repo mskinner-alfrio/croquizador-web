@@ -49,6 +49,7 @@ public static class CadModelService
         foreach(var r in part.Recesses)Check(MachiningGeometry.ValidateRecess(part,r));
         if(part.DocumentType=="shaft")Check(MainWindow.ValidateInteriorKeyway(part));
         var request=System.Text.Json.Nodes.JsonNode.Parse(CatalogStore.SerializeDocument(part))!;
+        ChainRows.Split(part,request);
         // Transient geometry hints, never stored as redundant document coordinates.
         request["KeywayEndCaps"]=JsonSerializer.SerializeToNode(part.ShaftKeyways.Select(k=>{var c=MaterialGeometry.KeywayCaps(part,k);return new[]{c.Left,c.Right};}).ToArray());
         string json=request.ToJsonString();

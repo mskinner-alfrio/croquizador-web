@@ -70,7 +70,7 @@ public static class PdfExportService
         dc.DrawRectangle(navy,null,new Rect(24,24,SheetWidth-48,64));Text(dc,"CROQUIZADOR DE EJES Y PIÑONES",44,42,24,Brushes.White,true);
         TextRight(dc,$"Versión {AppVersion.Current}   ·   Creado por Kolopenco",SheetWidth-44,48,15,Brushes.White,true);
         var crowns=CrownLegend.Items(part);var exchange=new GeometryPrintBlock(part);
-        bool table=crowns.Count is >0 and <=3;double titleHeight=Math.Max(exchange.Height,table?86+CrownRows(crowns[0].Element).Length*23:75+crowns.Count*24),titleY=SheetHeight-48-titleHeight;
+        bool table=crowns.Count is >0 and <=3;double titleHeight=TitleHeight(part,exchange),titleY=SheetHeight-48-titleHeight;
         double viewHeight=(titleY-106-24-19)/2;
         if(viewHeight<270)throw new PdfLayoutException("La geometría y su código necesitan hojas de detalle A4.");
         // A multi-crown profile needs more stacked length bands than a simple
@@ -148,7 +148,7 @@ public static class PdfExportService
                 double labelW=200,colW=(exchangeStart-split-36-labelW)/crowns.Count,rowY=y+50;
                 for(int c=0;c<crowns.Count;c++)TextRight(dc,crowns[c].Code,x+split+18+labelW+colW*(c+1)-8,rowY,14,navy,true);
                 rowY+=24;H(dc,x+split+18,rowY-3,x+exchangeStart-18,rowY-3,line);
-                var rows=CrownRows(crowns[0].Element);
+                var rows=CrownRows(part);
                 for(int r=0;r<rows.Length;r++)
                 {
                     Text(dc,rows[r],x+split+18,rowY+r*23,14,muted);
@@ -175,7 +175,11 @@ public static class PdfExportService
     }
 
     static readonly string[] CrownRowNames={"Tipo","Paso p / módulo m","Ø rodillo d1 / alambre","Nº de dientes z","Ø primitivo d","Ø exterior da","Ø de fondo df","Ancho del diente"};
-    static string[] CrownRows(AxialElement e)=>CrownRowNames;
+    static string[] CrownRows(Part part)=>part.Elements.Any(e=>ChainRows.Count(e)>1)?[..CrownRowNames[..^1],"Ancho total","Ancho de cada fila","Paso entre filas"]:CrownRowNames;
+    static double TitleHeight(Part part,GeometryPrintBlock exchange)
+    {
+        int crowns=CrownLegend.Items(part).Count;return Math.Max(exchange.Height,crowns is >0 and <=3?86+CrownRows(part).Length*23:75+crowns*24);
+    }
     static string CrownValue(AxialElement e,int row)
     {
         static string N(double v)=>v>0?v.ToString("0.##"):"—";
@@ -188,7 +192,9 @@ public static class PdfExportService
             4=>N(DrawingMetrics.Pitch(e)),
             5=>N(DrawingMetrics.Outer(e)),
             6=>N(SectionProfile.Root(e)),
-            _=>N(e.Width)
+            7=>N(e.Width),
+            8=>N(ChainRows.Width(e)),
+            _=>N(ChainRows.Step(e))
         };
     }
     static void DrawControl(DrawingContext dc,FrameworkElement control,Rect target)
@@ -220,7 +226,7 @@ public static class PdfExportService
     static string AddCode(string vector,Part part)
     {
         var exchange=new GeometryPrintBlock(part);var result=new StringBuilder(vector);
-        double titleHeight=Math.Max(exchange.Height,75+CrownLegend.Items(part).Count*24),titleY=SheetHeight-48-titleHeight;
+        double titleHeight=TitleHeight(part,exchange),titleY=SheetHeight-48-titleHeight;
         double codeX=42+1150+exchange.CodeXOffset,codeY=titleY+exchange.CodeOffset;
         for(int i=0;i<exchange.Lines.Length;i++)result.Append(CodeText(exchange.Lines[i],codeX,codeY+i*GeometryPrintBlock.CodeLeading,GeometryPrintBlock.CodeFont));
         return result.ToString();

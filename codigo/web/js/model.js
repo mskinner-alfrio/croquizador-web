@@ -1,6 +1,6 @@
 // Pieza paramétrica, con el mismo formato (esquema 7) que Windows y Android. Milímetros, eje X de izquierda a derecha.
 import { validate as machining } from './machining.js';
-export const VERSION = '0.8';
+export const VERSION = '0.9';
 export const id = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.3,2],['05B-3',8,5,13.9,3],['06B-1',9.525,6.35,5.3,1],['06B-2',9.525,6.35,15.4,2],['06B-3',9.525,6.35,25.5,3],
@@ -10,6 +10,13 @@ export const chains = [['05B-1',8,5,2.8,1],['05B-2',8,5,8.3,2],['05B-3',8,5,13.9
   .map(([code, pitch, roller, width, rows]) => ({ code, pitch, roller, width, rows }));
 
 export const body = (d = 40, l = 20) => ({ Id: id(), Type: 'body', Family: 'chain', Label: 'Cuerpo', Section: 'round', Diameter: d, Length: l, AxialBoreDiameter: 0, FlatEnabled: false, ExternalThread: false });
+/** Paso transversal de ISO 606 y ancho de la corona simple. Las mismas cuentas que ChainRows.cs, PartModel.kt y solid-engine.js. */
+const STRANDS = { '05B': [5.64, 2.8], '06B': [10.24, 5.3], '08B': [13.92, 7.2], '10B': [16.59, 9.2], '12B': [19.46, 11.1], '16B': [31.88, 16.2], '20B': [36.45, 18.5] };
+/** Filas de una corona doble o triple: ancho de cada una y distancia entre centros. Nulo si es simple. */
+export function strands(e) {
+  const n = e.Rows || 1, s = STRANDS[(e.ChainCode || '').split('-')[0]]; if (e.Type !== 'crown' || e.Family !== 'chain' || n < 2 || !s) return null;
+  let width = e.Width - (n - 1) * s[0]; if (!(width > 0 && width < s[0])) width = s[1]; return { count: n, width, step: (e.Width - width) / (n - 1) };
+}
 export const crown = () => ({ Id: id(), Type: 'crown', Family: 'chain', Label: 'Corona', Section: 'round', Teeth: 20, Width: 7.2, Module: 2, ChainCode: '08B-1', Pitch: 12.7, RollerDiameter: 8.51, Rows: 1, OuterDiameter: 0 });
 export const create = (type = 'sprocket', code = type === 'shaft' ? 'EM-0001' : 'PM-0001') => ({ SchemaVersion: 7, DocumentId: id(), DocumentType: type, Code: code, Name: '', Machine: '', Position: '', Notes: '', Bore: type === 'shaft' ? 0 : 25, ShaftSingleBore: true, ShaftInternalKeyway: false,
   Keyway: false, KeyWidth: 8, KeyDepth: 4, Tolerance: '', Material: '', Treatment: '', Hardness: '', Finish: '', PhotoPath: '',
